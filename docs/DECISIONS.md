@@ -483,6 +483,18 @@ Resultados en train (retador corregido):
   del atraso; la importancia por ganancia reparte de forma arbitraria el mérito entre variables
   correlacionadas. El campeón no se modifica: ya se evaluó en test.
 
+Resultados en test (una sola evaluación, `reports/metrics/pd_gbm_test.json`):
+- **Retador:** AUC 0.744 (IC 95% 0.728 a 0.759), KS 0.368 (0.345 a 0.402), PR-AUC 0.500 (0.474 a
+  0.527); sin gemelos, AUC 0.743. PD media 21.8% frente a 22.1% observada; calibración global 0.024
+  y pendiente 0.993. La tasa observada crece en todos los deciles salvo entre el 4 y el 5.
+- **Frente al campeón** (AUC 0.719, reproducido exactamente desde la Fase 5): diferencia pareada de
+  AUC 0.025 (0.017 a 0.033), y 0.022 (0.015 a 0.029) sin gemelos. La diferencia de KS, 0.010
+  (−0.006 a 0.029), no es concluyente.
+- **Decisión según la regla:** se cumplen las cuatro condiciones, así que **LightGBM pasa a ser el
+  modelo de PD del proyecto**, con el alcance por fase de la tabla de arriba; el scorecard de la Fase
+  7 sigue siendo logístico. La estimación de la mejora supera 0.02, pero su intervalo incluye valores
+  menores: la ventaja es clara y su tamaño exacto no. Nada se cambió después de ver el test.
+
 Limitaciones: búsqueda con los mismos folds que miden el resultado; una sola foto temporal (ADR-003),
 y un modelo más flexible puede ser más sensible a cambios de población, cosa que aquí no se puede
 medir; los árboles pueden diferir levemente entre plataformas o versiones de LightGBM (por eso se

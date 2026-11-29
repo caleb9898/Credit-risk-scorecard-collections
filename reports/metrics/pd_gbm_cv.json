@@ -243,6 +243,7 @@
       "frozen_fingerprint": "89ff33a9c0c113e718b2a7cf45f4c267505ae1f7102c6fc2dd710ce3d4f8e88b",
       "refit_matches_frozen": true
     },
+    "frozen_n_trees": 766,
     "monotone_constraints": {
       "INACTIVE": 0,
       "LIMIT_BAL": -1,
@@ -820,7 +821,7 @@
   },
   "provenance": {
     "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
-    "git_sha": "e293689552b3accc9212b7e831d772cf27bd4da2",
+    "git_sha": "2003055183d8cfeb70207431e3e5be631817105d",
     "library_versions": {
       "joblib": "1.6.0",
       "lightgbm": "4.7.0",
