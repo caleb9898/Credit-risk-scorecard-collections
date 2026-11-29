@@ -1,4 +1,4 @@
-"""Final evaluation of frozen models on the hold-out test set (ADR-010, ADR-012).
+"""Final evaluation of frozen models on the hold-out test set (ADR-010, ADR-012, ADR-013).
 
 This is the only library module that loads the test set (``tests/test_test_set_guard.py``). It
 evaluates each model once, after every modelling decision has been taken on training data:
@@ -29,9 +29,10 @@ from creditrisk.data.schema import TARGET
 from creditrisk.data.split import has_twin_in, load_test, load_train
 from creditrisk.features.engineering import build_features
 from creditrisk.models.evaluation import evaluate_predictions
+from creditrisk.models.gbm import model_fingerprint
 from creditrisk.models.pipeline import WoeLogitModel
 from creditrisk.reporting import METRICS_DIR, save_metrics
-from creditrisk.validation.metrics import auc, paired_bootstrap_diff
+from creditrisk.validation.metrics import auc, ks_statistic, paired_bootstrap_diff
 
 CV_METRICS = "pd_logistic_cv"
 TEST_METRICS = "pd_logistic_test"
@@ -139,4 +140,105 @@ def evaluate_on_test(
     }
     # load_train() already checked the raw file against this hash.
     save_metrics(TEST_METRICS, out, config["data"]["raw_sha256"], metrics_dir=folder)
+    return out
+
+
+# --- Phase 6: the LightGBM challenger (ADR-013) -------------------------------------------------
+
+GBM_CV_METRICS = "pd_gbm_cv"
+GBM_TEST_METRICS = "pd_gbm_test"
+
+# Champion rule, fixed before the test was opened (ADR-013): the challenger replaces the logistic
+# champion only if its test AUC is higher by at least MIN_AUC_GAIN, with a paired 95% interval
+# above zero, and its calibration on test is acceptable.
+MIN_AUC_GAIN = 0.02
+MAX_ABS_CALIBRATION_IN_THE_LARGE = 0.1
+CALIBRATION_SLOPE_RANGE = (0.8, 1.2)
+
+
+def challenger_replaces_champion(auc_difference: dict, calibration: dict) -> dict:
+    """Apply the champion rule of ADR-013; return the decision and each condition checked."""
+    slope = calibration["calibration_slope"]
+    checks = {
+        "auc_gain_at_least_min": auc_difference["estimate"] >= MIN_AUC_GAIN,
+        "auc_interval_above_zero": auc_difference["low"] > 0,
+        "calibration_in_the_large_ok": abs(calibration["calibration_in_the_large"])
+        <= MAX_ABS_CALIBRATION_IN_THE_LARGE,
+        "calibration_slope_ok": CALIBRATION_SLOPE_RANGE[0] <= slope <= CALIBRATION_SLOPE_RANGE[1],
+    }
+    return {"replaces_champion": all(checks.values()), "checks": checks}
+
+
+def evaluate_challenger_on_test(
+    challenger,
+    champion: WoeLogitModel,
+    n_boot: int = 1000,
+    seed: int | None = None,
+    metrics_dir: Path | None = None,
+) -> dict:
+    """Evaluate the frozen challenger once on test and compare it with the frozen champion.
+
+    The challenger must have the fingerprint recorded in ``pd_gbm_cv.json`` and the champion must
+    match ``pd_logistic_cv.json``. The champion was already evaluated in Phase 5; here its frozen
+    predictions are only recomputed for the paired comparison. Saves ``pd_gbm_test.json``.
+    """
+    folder = METRICS_DIR if metrics_dir is None else Path(metrics_dir)
+    config = load_config("project")
+    seed = config["seed"] if seed is None else seed
+
+    frozen_gbm = _read_metrics(folder, GBM_CV_METRICS)
+    frozen_logistic = _read_metrics(folder, CV_METRICS)
+    if frozen_gbm is None or frozen_logistic is None:
+        raise FileNotFoundError("Freeze both models first (pd_gbm_cv.json and pd_logistic_cv.json)")
+    fingerprint = model_fingerprint(challenger)
+    if fingerprint != frozen_gbm["fingerprint"]:
+        raise ValueError(f"The challenger is not the frozen model of {GBM_CV_METRICS}.json")
+    if not _same_spec(model_spec(champion), frozen_logistic["models"]["champion"]):
+        raise ValueError(f"The champion is not the frozen model of {CV_METRICS}.json")
+    previous = _read_metrics(folder, GBM_TEST_METRICS)
+    if previous is not None and previous["frozen_fingerprint"] != fingerprint:
+        raise ValueError(
+            "The test set was already evaluated with a different challenger; "
+            "it cannot be used to evaluate a second version."
+        )
+
+    train, test = load_train(), load_test()
+    twin = has_twin_in(test, train)
+    X_test, y_test = build_features(test), test[TARGET]
+    p_gbm, p_champion = challenger.predict_pd(X_test), champion.predict_pd(X_test)
+
+    oof_points = frozen_gbm["cv"]["repeat_1"]["operating_points"]
+    oof_cutoffs = [r["threshold"] for r in oof_points if r["point"].startswith("flag")]
+    thresholds = (*frozen_gbm["operating_thresholds"], *oof_cutoffs)
+    subsets = {"all_rows": np.ones(len(test), bool), "without_twins": ~twin}
+    results, differences = {}, {}
+    for subset, rows in subsets.items():
+        results[subset] = evaluate_predictions(
+            y_test[rows], p_gbm[rows], n_boot, seed, thresholds=thresholds
+        )
+        differences[subset] = {}
+        for name, metric in {"auc": auc, "ks": ks_statistic}.items():
+            estimate, low, high = paired_bootstrap_diff(
+                metric, y_test[rows], p_gbm[rows], p_champion[rows], n_boot=n_boot, seed=seed
+            )
+            differences[subset][name] = {"estimate": estimate, "low": low, "high": high}
+
+    out = {
+        "n_test_rows": int(len(test)),
+        "n_test_rows_with_twin_in_train": int(twin.sum()),
+        "bootstrap_seed": seed,
+        "n_boot": n_boot,
+        "frozen_fingerprint": fingerprint,
+        "challenger": results,
+        "difference_challenger_minus_champion": differences,
+        "champion_rule": {
+            "min_auc_gain": MIN_AUC_GAIN,
+            "max_abs_calibration_in_the_large": MAX_ABS_CALIBRATION_IN_THE_LARGE,
+            "calibration_slope_range": list(CALIBRATION_SLOPE_RANGE),
+        },
+        "decision": challenger_replaces_champion(
+            differences["all_rows"]["auc"], results["all_rows"]["calibration"]
+        ),
+    }
+    save_metrics(GBM_TEST_METRICS, out, config["data"]["raw_sha256"], metrics_dir=folder)
     return out

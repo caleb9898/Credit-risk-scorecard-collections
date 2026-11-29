@@ -53,6 +53,7 @@ def test_only_listed_files_read_the_split_or_the_raw_file_directly():
 MAY_RUN_FINAL_EVALUATION = {
     "src/creditrisk/models/final_evaluation.py",
     "notebooks/03_pd_model_logistic.ipynb",
+    "notebooks/04_model_comparison_gbm.ipynb",
 }
 
 
