@@ -88,3 +88,9 @@ def save_metrics(
     path = folder / f"{name}.json"
     path.write_text(text + "\n", encoding="utf-8", newline="\n")
     return path
+
+
+def load_metrics(name: str, metrics_dir: Path | None = None) -> dict:
+    """The ``metrics`` block of ``<metrics_dir>/<name>.json`` (default ``reports/metrics``)."""
+    folder = METRICS_DIR if metrics_dir is None else Path(metrics_dir)
+    return json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))["metrics"]

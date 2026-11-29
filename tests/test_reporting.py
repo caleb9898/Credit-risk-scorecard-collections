@@ -71,3 +71,8 @@ def test_provenance_records_library_versions(tmp_path):
 def test_library_versions_marks_missing_packages(monkeypatch):
     monkeypatch.setattr(reporting, "TRACKED_LIBRARIES", ["surely-not-a-real-package"])
     assert reporting.library_versions()["surely-not-a-real-package"] == "not installed"
+
+
+def test_load_metrics_returns_what_was_saved(tmp_path):
+    reporting.save_metrics("demo", {"auc": 0.7, "n": 3}, "abc", metrics_dir=tmp_path)
+    assert reporting.load_metrics("demo", metrics_dir=tmp_path) == {"auc": 0.7, "n": 3}
