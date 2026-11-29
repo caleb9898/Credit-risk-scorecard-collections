@@ -459,29 +459,22 @@ Decisiones tomadas antes de evaluar el retador en test:
   de la Fase 5. El resultado se guardará en `reports/metrics/pd_gbm_test.json`.
 
 Resultados en train (retador corregido):
-- **Búsqueda:** el AUC medio por fold de las 40 combinaciones va de 0.740 a 0.745
-  (mediana 0.744); las mejores quedan prácticamente empatadas, y hasta la peor supera
-  al campeón (0.718). Se eligió: tasa de aprendizaje 0.05,
-  800 árboles, 16 hojas, 400 filas mínimas por hoja,
-  fracción de filas 1.0, fracción de variables 0.7 y regularización L2
-  10.
-- **Discriminación fuera de fold:** AUC 0.744 (IC 95% 0.737 a
-  0.751), KS 0.366 (0.353 a 0.381),
-  frente a 0.718 de AUC del campeón en las mismas filas. Diferencia pareada de AUC
-  0.026 (0.023 a 0.030) y de KS
-  0.025 (0.016 a 0.033). Es algo optimista
-  porque la búsqueda usó estos folds, y el intervalo no incluye la variabilidad de la búsqueda ni la
-  del reajuste por fold.
-- **Calibración:** calibración global 0.000 y pendiente
-  0.961; la tasa observada crece en todos los deciles, a
-  diferencia del campeón.
-- **Importancia por ganancia:** MONTHS_SINCE_DELAY (41.3%), N_DELAY_MONTHS (26.6%),
-  MAX_DELAY (6.7%) y LIMIT_BAL (6.4%). `MONTHS_SINCE_DELAY` y `MAX_DELAY` no
-  están en el campeón final: la preselección las dejó fuera por su correlación con
-  `N_DELAY_MONTHS`. Es probable, aunque no está demostrado, que parte de la ventaja del retador venga
-  de combinar recencia, número y severidad del atraso; la importancia por ganancia reparte de forma
-  arbitraria el mérito entre variables correlacionadas. El campeón no se modifica: ya se evaluó en
-  test.
+- **Búsqueda:** el AUC medio por fold de las 40 combinaciones va de 0.740 a 0.745 (mediana 0.744);
+  las mejores quedan prácticamente empatadas, y hasta la peor supera al campeón (0.718). Se eligió:
+  tasa de aprendizaje 0.05, 800 árboles, 16 hojas, 400 filas mínimas por hoja, fracción de filas
+  1.0, fracción de variables 0.7 y regularización L2 10.
+- **Discriminación fuera de fold:** AUC 0.744 (IC 95% 0.737 a 0.751), KS 0.366 (0.353 a 0.381),
+  frente a 0.718 de AUC del campeón en las mismas filas. Diferencia pareada de AUC 0.026 (0.023 a
+  0.030) y de KS 0.025 (0.016 a 0.033). Es algo optimista porque la búsqueda usó estos folds, y el
+  intervalo no incluye la variabilidad de la búsqueda ni la del reajuste por fold.
+- **Calibración:** calibración global 0.000 y pendiente 0.961; la tasa observada crece en todos los
+  deciles, a diferencia del campeón.
+- **Importancia por ganancia:** `MONTHS_SINCE_DELAY` (41.3%), `N_DELAY_MONTHS` (26.6%), `MAX_DELAY`
+  (6.7%) y `LIMIT_BAL` (6.4%). `MONTHS_SINCE_DELAY` y `MAX_DELAY` no están en el campeón final: la
+  preselección las dejó fuera por su correlación con `N_DELAY_MONTHS`. Es probable, aunque no está
+  demostrado, que parte de la ventaja del retador venga de combinar recencia, número y severidad
+  del atraso; la importancia por ganancia reparte de forma arbitraria el mérito entre variables
+  correlacionadas. El campeón no se modifica: ya se evaluó en test.
 
 Limitaciones: búsqueda con los mismos folds que miden el resultado; una sola foto temporal (ADR-003),
 y un modelo más flexible puede ser más sensible a cambios de población, cosa que aquí no se puede
