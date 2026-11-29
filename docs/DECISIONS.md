@@ -192,7 +192,8 @@ Decisiones:
   (semilla, datos o versión de una librería).
 - **Versiones de librerías.** Cada archivo de métricas guarda, junto al commit, la semilla y el
   hash de los datos, las versiones de Python y de las librerías que pueden cambiar un resultado
-  (numpy, pandas, scipy, scikit-learn, statsmodels, optbinning). Las dependencias solo fijan una
+  (numpy, pandas, scipy, scikit-learn, statsmodels, optbinning y, desde la Fase 6, lightgbm y
+  joblib). Las dependencias solo fijan una
   versión mínima; así, si un clon futuro obtiene otro número, se puede ver con qué versiones se
   produjo el original.
 - **Las filas se identifican por su posición en el archivo crudo** (0 a 29,999). La columna `ID` se
@@ -397,48 +398,92 @@ depende de la tasa de default de este archivo, que no se puede leer como la de l
 ## ADR-013 — Retador LightGBM y criterio de campeón — *Aceptada*
 Contexto: la Fase 6 compara el campeón logístico (ADR-012) con un modelo más flexible, LightGBM, y
 decide con un criterio declarado de antemano cuál es el modelo de PD del proyecto. Las cifras de
-entrenamiento están en `reports/metrics/pd_gbm_cv.json` y el análisis en
-`notebooks/04_model_comparison_gbm.ipynb`.
+entrenamiento están en `reports/metrics/pd_gbm_cv.json`, el retador congelado en
+`artifacts/final/gbm_challenger.*` y el análisis en `notebooks/04_model_comparison_gbm.ipynb`.
 
-Decisiones tomadas antes de ajustar:
-- **Mismas variables que el campeón.** Las 21 candidatas de ADR-011 (sin `STATUS_SEP`, `AGE` ni
-  `EDUCATION`), con sus valores originales en lugar del WOE. LightGBM trata los vacíos por sí mismo;
-  `STATUS_AUG` entra como categoría.
+Decisiones tomadas antes de evaluar el retador en test:
+- **Candidatas.** Las de ADR-011 (sin `STATUS_SEP`, `AGE` ni `EDUCATION`) salvo `STATUS_AUG`: 20
+  variables, con sus valores originales en lugar del WOE. El campeón terminó con 5 de ellas; el
+  retador puede usar las 20, así que la comparación mide el tipo de modelo junto con la forma de
+  elegir variables. `STATUS_AUG` quedó fuera tras la revisión de la primera versión del retador:
+  como categoría no tiene restricción de monotonía y su efecto no se podía defender (quienes pagaron
+  puntualmente en agosto salían como el grupo de mayor riesgo); su información ya está en el
+  historial de atrasos.
 - **Monotonía.** Cada variable numérica conserva, como restricción del árbol, la dirección de riesgo
-  declarada en ADR-011; las categóricas no tienen restricción.
-- **Búsqueda de hiperparámetros.** 40 combinaciones al azar, con la semilla del proyecto, de un
-  espacio declarado: tasa de aprendizaje (0.02, 0.05, 0.1), número de árboles (100 a 800), hojas por
-  árbol (4 a 31), mínimo de filas por hoja (50 a 400), fracción de filas y de variables por árbol
-  (0.7 a 1.0) y regularización L2 (0, 1, 10). Se elige la de mayor AUC medio en los 15 folds de
-  ADR-010. Cada ajuste usa un solo hilo y es determinista; el modelo final queda identificado por
-  una huella de sus árboles.
-- **Criterio de campeón.** LightGBM reemplaza a la logística como modelo de PD solo si en test su AUC
-  es mayor en al menos 0.02, con un intervalo pareado del 95% por encima de cero, y su calibración
-  en test es aceptable (calibración global entre −0.1 y 0.1 y pendiente entre 0.8 y 1.2). El umbral
-  de 0.02 es un criterio de juicio, no un estándar: una mejora menor no compensa la pérdida de
-  interpretabilidad. Aun si gana, el scorecard de la Fase 7 se construye con la logística, porque
-  una tabla de puntos auditable necesita un modelo aditivo. La regla está en código
-  (`creditrisk.models.final_evaluation.challenger_replaces_champion`).
+  declarada en ADR-011. Los clientes sin atraso de agosto a abril (`MONTHS_SINCE_DELAY` vacío) se
+  codifican con 6 meses, uno más de lo que la historia puede ver, para que la restricción también
+  los cubra; en la primera versión del retador esos vacíos quedaban fuera y un cliente sin atrasos
+  podía tener más PD que uno con un atraso cinco meses atrás. La restricción no cubre los vacíos de
+  los ratios de pago ("nada que pagar") ni `INACTIVE`, que es categórica. Una verificación sobre
+  filas de train (cada variable restringida movida sobre sus percentiles 1 a 99 en 300 filas) no
+  encontró ninguna fila en que la PD se moviera en la dirección contraria.
+- **Búsqueda de hiperparámetros.** 40 combinaciones al azar, con la semilla del proyecto, de una
+  grilla declarada: tasa de aprendizaje 0.02, 0.05 o 0.1; número de árboles 100, 200, 400 u 800;
+  hojas por árbol 4, 8, 16 o 31; mínimo de filas por hoja 50, 100, 200 o 400; fracción de filas y de
+  variables por árbol 0.7, 0.85 o 1.0; regularización L2 0, 1 o 10. Se elige la de mayor AUC medio en
+  los 15 folds de ADR-010. Cada ajuste usa un solo hilo y es determinista en una misma plataforma y
+  versión de LightGBM.
+- **Congelamiento.** El retador final se guarda como archivo (`artifacts/final/gbm_challenger.txt`
+  y `.json`) la primera vez y nunca se sobrescribe; la evaluación en test carga ese archivo, nunca un
+  reajuste, y verifica su huella. Así el resultado no depende de la plataforma en que se ejecute el
+  notebook.
+- **Criterio de campeón.** LightGBM reemplaza a la logística como modelo de PD solo si en test, con
+  todas las filas, su AUC es mayor en al menos 0.02, con un intervalo pareado del 95% por encima de
+  cero, y su calibración en test es aceptable: calibración global entre −0.1 y 0.1 (en log-odds; unos
+  1.7 puntos porcentuales de PD con una tasa del 22%) y pendiente entre 0.8 y 1.2. Los tres umbrales
+  son criterios de juicio de este proyecto, no estándares, y los confirmó el responsable del
+  proyecto. Las filas sin gemelo en train son solo una sensibilidad. La regla está en código
+  (`creditrisk.models.final_evaluation.challenger_replaces_champion`). Transparencia: cuando se fijó
+  el criterio, el AUC del campeón en test (0.719, ADR-012) ya era conocido; el retador no vio el test.
+- **Qué PD usa cada fase** (fijado antes de abrir el test; el responsable del proyecto delegó la
+  elección en el criterio estadístico):
+
+  | Fase | Si LightGBM cumple el criterio | Si no lo cumple |
+  |---|---|---|
+  | P7 scorecard | Logística (tabla de puntos auditable) | Logística |
+  | P8 pérdida esperada | PD de LightGBM, con la de la logística como comparación | PD de la logística |
+  | P9 interpretabilidad | SHAP para LightGBM; puntos y códigos de razón para la logística | Puntos y códigos de razón para la logística; SHAP de LightGBM como referencia |
+  | P10 priorización de cobranza | PD de LightGBM, con la logística como comparación | PD de la logística |
+  | P11 estabilidad y estrés | Ambos modelos | Ambos modelos |
+  | P12 equidad | Ambos modelos | Ambos modelos |
+  | P13 impacto de negocio | PD de LightGBM, con la logística como comparación | PD de la logística |
+  | P14 app | Scorecard logístico, indicando que la PD principal del proyecto es la de LightGBM | Scorecard logístico |
+
+  Razón: si LightGBM gana, es la PD que mejor discrimina y además ordena todos sus deciles; para la
+  pérdida esperada y los cortes de política, una PD que ordena mal en los deciles bajos (como la
+  logística) distorsiona justo los segmentos donde se fijan los cortes. El scorecard sigue siendo
+  logístico porque necesita una estructura aditiva.
 - **Uso del test.** Una sola evaluación del retador congelado, sobre todas las filas y sin gemelos,
   con la diferencia de AUC y KS frente al campeón por bootstrap pareado. El campeón no se reevalúa:
-  solo se recalculan las predicciones del modelo congelado en la Fase 5. El resultado se guardará
-  en `reports/metrics/pd_gbm_test.json`.
+  solo se recalculan sus predicciones congeladas, y se comprueba que su AUC en test coincide con el
+  de la Fase 5. El resultado se guardará en `reports/metrics/pd_gbm_test.json`.
 
-Resultados en train:
-- **Búsqueda:** el AUC medio por fold de las 40 combinaciones va de 0.741 a 0.751, y las mejores
-  quedan prácticamente empatadas. Se eligió: tasa de aprendizaje 0.05, 200 árboles, 8 hojas, 200
-  filas mínimas por hoja, fracción de filas 0.85, todas las variables y sin regularización.
-- **Discriminación fuera de fold:** AUC 0.750 (IC 95% 0.743 a 0.757), KS 0.366, frente a 0.718 del
-  campeón en las mismas filas; diferencia pareada de AUC 0.033 (0.028 a 0.038). Es algo optimista
-  porque la búsqueda usó estos folds.
-- **Calibración:** calibración global 0.000 y pendiente 0.961; la tasa observada crece en todos los
-  deciles, a diferencia del campeón.
-- **Importancia:** el retador se apoya sobre todo en `MONTHS_SINCE_DELAY`, seguida de
-  `N_DELAY_MONTHS`, `MAX_DELAY` y `STATUS_AUG`. Tres de ellas quedaron fuera del campeón en la
-  preselección por su correlación con `N_DELAY_MONTHS`; es probable, aunque no está demostrado, que
-  parte de la ventaja del retador venga de combinar recencia y severidad del atraso. El campeón no
-  se modifica: ya se evaluó en test.
+Resultados en train (retador corregido):
+- **Búsqueda:** el AUC medio por fold de las 40 combinaciones va de 0.740 a 0.745
+  (mediana 0.744); las mejores quedan prácticamente empatadas, y hasta la peor supera
+  al campeón (0.718). Se eligió: tasa de aprendizaje 0.05,
+  800 árboles, 16 hojas, 400 filas mínimas por hoja,
+  fracción de filas 1.0, fracción de variables 0.7 y regularización L2
+  10.
+- **Discriminación fuera de fold:** AUC 0.744 (IC 95% 0.737 a
+  0.751), KS 0.366 (0.353 a 0.381),
+  frente a 0.718 de AUC del campeón en las mismas filas. Diferencia pareada de AUC
+  0.026 (0.023 a 0.030) y de KS
+  0.025 (0.016 a 0.033). Es algo optimista
+  porque la búsqueda usó estos folds, y el intervalo no incluye la variabilidad de la búsqueda ni la
+  del reajuste por fold.
+- **Calibración:** calibración global 0.000 y pendiente
+  0.961; la tasa observada crece en todos los deciles, a
+  diferencia del campeón.
+- **Importancia por ganancia:** MONTHS_SINCE_DELAY (41.3%), N_DELAY_MONTHS (26.6%),
+  MAX_DELAY (6.7%) y LIMIT_BAL (6.4%). `MONTHS_SINCE_DELAY` y `MAX_DELAY` no
+  están en el campeón final: la preselección las dejó fuera por su correlación con
+  `N_DELAY_MONTHS`. Es probable, aunque no está demostrado, que parte de la ventaja del retador venga
+  de combinar recencia, número y severidad del atraso; la importancia por ganancia reparte de forma
+  arbitraria el mérito entre variables correlacionadas. El campeón no se modifica: ya se evaluó en
+  test.
 
-Limitaciones: búsqueda con los mismos folds que miden el resultado; una sola foto temporal
-(ADR-003), y un modelo más flexible puede ser más sensible a cambios de población; las salvedades
-de datos del campeón (ADR-009, ADR-010).
+Limitaciones: búsqueda con los mismos folds que miden el resultado; una sola foto temporal (ADR-003),
+y un modelo más flexible puede ser más sensible a cambios de población, cosa que aquí no se puede
+medir; los árboles pueden diferir levemente entre plataformas o versiones de LightGBM (por eso se
+evalúa el archivo congelado); las salvedades de datos del campeón (ADR-009, ADR-010).
