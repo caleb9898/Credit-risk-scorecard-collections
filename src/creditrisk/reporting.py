@@ -22,7 +22,16 @@ from creditrisk.config import REPO_ROOT, load_config
 METRICS_DIR = REPO_ROOT / "reports" / "metrics"
 
 # Libraries whose version can change a result (random splits, solvers, numerical defaults).
-TRACKED_LIBRARIES = ["numpy", "pandas", "scipy", "scikit-learn", "statsmodels", "optbinning"]
+TRACKED_LIBRARIES = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "statsmodels",
+    "optbinning",
+    "lightgbm",
+    "joblib",
+]
 
 
 def _git(*args: str) -> str | None:

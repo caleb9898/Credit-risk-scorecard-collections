@@ -129,3 +129,73 @@ def test_model_rejects_unknown_or_missing_settings():
         gbm.GbmModel(SPECS, {**SMALL, "unknown": 1}, seed=1)
     with pytest.raises(ValueError, match="settings"):
         gbm.GbmModel(SPECS, {k: v for k, v in SMALL.items() if k != "num_leaves"}, seed=1)
+
+
+def test_challenger_features_leave_out_status_aug():
+    specs = gbm.challenger_specs()
+    assert "STATUS_AUG" not in specs
+    assert "STATUS_SEP" not in specs and "AGE" not in specs and "EDUCATION" not in specs
+    assert "MONTHS_SINCE_DELAY" in specs
+
+
+def test_no_delay_is_coded_beyond_the_history_window():
+    # MONTHS_SINCE_DELAY is missing when there was no delay; it must score like 6 months ago,
+    # so the descending constraint makes "never delayed" at most as risky as "5 months ago".
+    specs = {"MONTHS_SINCE_DELAY": {"dtype": "numerical", "monotonic_trend": "descending"}}
+    rng = np.random.default_rng(0)
+    months = rng.choice([1, 2, 3, 4, 5, np.nan], size=3000)
+    risk = np.where(np.isnan(months), 0.1, 0.6 - 0.08 * np.nan_to_num(months))
+    X = pd.DataFrame({"MONTHS_SINCE_DELAY": months})
+    y = pd.Series((rng.random(3000) < risk).astype(int))
+    model = gbm.GbmModel(specs, SMALL, seed=1).fit(X, y)
+    assert gbm.NEVER_DELAYED == 6
+    p = model.predict_pd(pd.DataFrame({"MONTHS_SINCE_DELAY": [5.0, np.nan, 6.0]}))
+    assert p.iloc[1] == p.iloc[2]  # missing is exactly "6 months"
+    assert p.iloc[1] <= p.iloc[0]
+
+
+def test_frozen_model_round_trip_gives_identical_predictions(tmp_path):
+    X, y = _data()
+    model = gbm.GbmModel(SPECS, SMALL, seed=1).fit(X, y)
+    gbm.save_frozen(model, tmp_path)
+    loaded = gbm.load_frozen(tmp_path)
+    assert gbm.model_fingerprint(loaded) == gbm.model_fingerprint(model)
+    assert np.array_equal(loaded.predict_pd(X).to_numpy(), model.predict_pd(X).to_numpy())
+
+
+def test_freeze_never_overwrites(tmp_path):
+    X, y = _data()
+    first = gbm.GbmModel(SPECS, SMALL, seed=1).fit(X, y)
+    other = gbm.GbmModel(SPECS, SMALL, seed=2).fit(X, y)
+    assert gbm.freeze(first, tmp_path) == {
+        "frozen_fingerprint": gbm.model_fingerprint(first),
+        "refit_matches_frozen": True,
+    }
+    assert gbm.freeze(other, tmp_path) == {
+        "frozen_fingerprint": gbm.model_fingerprint(first),
+        "refit_matches_frozen": False,
+    }
+
+
+def test_prediction_refuses_columns_in_another_order(tmp_path):
+    X, y = _data()
+    model = gbm.GbmModel(SPECS, SMALL, seed=1).fit(X, y)
+    model.specs = dict(reversed(list(SPECS.items())))  # as if the order had been lost on saving
+    with pytest.raises(ValueError, match="order"):
+        model.predict_pd(X)
+
+
+def test_monotonicity_check_finds_no_violation_on_constrained_features():
+    X, y = _data()
+    model = gbm.GbmModel(SPECS, SMALL, seed=1).fit(X, y)
+    check = gbm.monotonicity_check(model, X, n_rows=100)
+    assert set(check) == {"up", "down"}  # unconstrained features are not checked
+    assert all(share == 0.0 for share in check.values())
+
+
+def test_search_mean_is_the_mean_of_the_fold_aucs():
+    X, y = _data(n=1500)
+    folds = _folds(len(X), repeats=1)
+    table = gbm.search(SPECS, [SMALL], X, y, folds, n_folds=3, seed=1)
+    cv = gbm.cross_validate_gbm(SPECS, SMALL, X, y, folds, n_folds=3, seed=1)
+    assert table.loc[0, "mean_fold_auc"] == pytest.approx(np.mean(cv["fold_auc"]))
