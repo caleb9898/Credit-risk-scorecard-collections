@@ -193,9 +193,8 @@ Decisiones:
 - **Versiones de librerías.** Cada archivo de métricas guarda, junto al commit, la semilla y el
   hash de los datos, las versiones de Python y de las librerías que pueden cambiar un resultado
   (numpy, pandas, scipy, scikit-learn, statsmodels, optbinning y, desde la Fase 6, lightgbm y
-  joblib). Las dependencias solo fijan una
-  versión mínima; así, si un clon futuro obtiene otro número, se puede ver con qué versiones se
-  produjo el original.
+  joblib). Las dependencias solo fijan una versión mínima; así, si un clon futuro obtiene otro
+  número, se puede ver con qué versiones se produjo el original.
 - **Las filas se identifican por su posición en el archivo crudo** (0 a 29,999). La columna `ID` se
   descarta al cargar (ADR-008), y la posición es estable porque el hash del archivo está fijado.
 - **Se estratifica solo por el target.** Train: 24,000 filas y 5,309 defaults; test: 6,000 filas y
@@ -407,16 +406,20 @@ Decisiones tomadas antes de evaluar el retador en test:
   retador puede usar las 20, así que la comparación mide el tipo de modelo junto con la forma de
   elegir variables. `STATUS_AUG` quedó fuera tras la revisión de la primera versión del retador:
   como categoría no tiene restricción de monotonía y su efecto no se podía defender (quienes pagaron
-  puntualmente en agosto salían como el grupo de mayor riesgo); su información ya está en el
-  historial de atrasos.
+  puntualmente en agosto salían como el grupo de mayor riesgo); su parte de atraso ya está en el
+  historial, y la diferencia entre −2, −1 y 0 de agosto solo la recogen en parte `INACTIVE` y los
+  ratios de pago.
 - **Monotonía.** Cada variable numérica conserva, como restricción del árbol, la dirección de riesgo
   declarada en ADR-011. Los clientes sin atraso de agosto a abril (`MONTHS_SINCE_DELAY` vacío) se
   codifican con 6 meses, uno más de lo que la historia puede ver, para que la restricción también
   los cubra; en la primera versión del retador esos vacíos quedaban fuera y un cliente sin atrasos
-  podía tener más PD que uno con un atraso cinco meses atrás. La restricción no cubre los vacíos de
+  podía tener más PD que uno con un atraso cinco meses atrás. Ambos problemas de la primera versión
+  (commit c13dbfe, huella que empieza por c02dfe57) se comprobaron reajustándola solo con train; no
+  se guardaron como métricas. La restricción no cubre los vacíos de
   los ratios de pago ("nada que pagar") ni `INACTIVE`, que es categórica. Una verificación sobre
   filas de train (cada variable restringida movida sobre sus percentiles 1 a 99 en 300 filas) no
-  encontró ninguna fila en que la PD se moviera en la dirección contraria.
+  encontró ninguna fila en que la PD se moviera en la dirección contraria (con el modelo congelado,
+  25 puntos entre los percentiles 1 y 99 de cada variable, en las 300 primeras filas de train).
 - **Búsqueda de hiperparámetros.** 40 combinaciones al azar, con la semilla del proyecto, de una
   grilla declarada: tasa de aprendizaje 0.02, 0.05 o 0.1; número de árboles 100, 200, 400 u 800;
   hojas por árbol 4, 8, 16 o 31; mínimo de filas por hoja 50, 100, 200 o 400; fracción de filas y de
@@ -425,8 +428,9 @@ Decisiones tomadas antes de evaluar el retador en test:
   versión de LightGBM.
 - **Congelamiento.** El retador final se guarda como archivo (`artifacts/final/gbm_challenger.txt`
   y `.json`) la primera vez y nunca se sobrescribe; la evaluación en test carga ese archivo, nunca un
-  reajuste, y verifica su huella. Así el resultado no depende de la plataforma en que se ejecute el
-  notebook.
+  reajuste, y verifica su huella. Así la evaluación en test no depende de la plataforma en que se
+  ejecute el notebook; la importancia de variables y la verificación de monotonía también se
+  calculan sobre el archivo congelado.
 - **Criterio de campeón.** LightGBM reemplaza a la logística como modelo de PD solo si en test, con
   todas las filas, su AUC es mayor en al menos 0.02, con un intervalo pareado del 95% por encima de
   cero, y su calibración en test es aceptable: calibración global entre −0.1 y 0.1 (en log-odds; unos
@@ -449,10 +453,11 @@ Decisiones tomadas antes de evaluar el retador en test:
   | P13 impacto de negocio | PD de LightGBM, con la logística como comparación | PD de la logística |
   | P14 app | Scorecard logístico, indicando que la PD principal del proyecto es la de LightGBM | Scorecard logístico |
 
-  Razón: si LightGBM gana, es la PD que mejor discrimina y además ordena todos sus deciles; para la
-  pérdida esperada y los cortes de política, una PD que ordena mal en los deciles bajos (como la
-  logística) distorsiona justo los segmentos donde se fijan los cortes. El scorecard sigue siendo
-  logístico porque necesita una estructura aditiva.
+  Razón: si LightGBM gana, es la PD que mejor discrimina, y en validación cruzada ordenó todos sus
+  deciles. La del campeón no crece en todos los deciles (en validación cruzada y en el test de la
+  Fase 5 hay inversiones entre los deciles 2 y 3 y entre el 5 y el 6). Una PD bien ordenada en todo
+  el rango es preferible para la pérdida esperada por cuenta y para cortes que todavía no se han
+  fijado. El scorecard sigue siendo logístico porque necesita una estructura aditiva.
 - **Uso del test.** Una sola evaluación del retador congelado, sobre todas las filas y sin gemelos,
   con la diferencia de AUC y KS frente al campeón por bootstrap pareado. El campeón no se reevalúa:
   solo se recalculan sus predicciones congeladas, y se comprueba que su AUC en test coincide con el
@@ -460,9 +465,11 @@ Decisiones tomadas antes de evaluar el retador en test:
 
 Resultados en train (retador corregido):
 - **Búsqueda:** el AUC medio por fold de las 40 combinaciones va de 0.740 a 0.745 (mediana 0.744);
-  las mejores quedan prácticamente empatadas, y hasta la peor supera al campeón (0.718). Se eligió:
-  tasa de aprendizaje 0.05, 800 árboles, 16 hojas, 400 filas mínimas por hoja, fracción de filas
-  1.0, fracción de variables 0.7 y regularización L2 10.
+  las mejores quedan prácticamente empatadas, y hasta la peor (0.740 de AUC medio por fold) supera
+  al mejor fold del campeón (0.738). Se eligió: tasa de aprendizaje 0.05, hasta 800 árboles (el
+  ajuste final se detuvo en los que indica `frozen_n_trees` de `pd_gbm_cv.json`, porque ningún árbol
+  más podía dividirse), 16 hojas, 400 filas mínimas por hoja, fracción de filas 1.0, fracción de
+  variables 0.7 y regularización L2 10.
 - **Discriminación fuera de fold:** AUC 0.744 (IC 95% 0.737 a 0.751), KS 0.366 (0.353 a 0.381),
   frente a 0.718 de AUC del campeón en las mismas filas. Diferencia pareada de AUC 0.026 (0.023 a
   0.030) y de KS 0.025 (0.016 a 0.033). Es algo optimista porque la búsqueda usó estos folds, y el
