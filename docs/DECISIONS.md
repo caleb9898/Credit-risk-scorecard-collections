@@ -499,3 +499,39 @@ Limitaciones: búsqueda con los mismos folds que miden el resultado; una sola fo
 y un modelo más flexible puede ser más sensible a cambios de población, cosa que aquí no se puede
 medir; los árboles pueden diferir levemente entre plataformas o versiones de LightGBM (por eso se
 evalúa el archivo congelado); las salvedades de datos del campeón (ADR-009, ADR-010).
+
+## ADR-014 — Escala del scorecard y bandas de puntaje — *Aceptada*
+Contexto: la Fase 7 escribe el campeón logístico congelado (ADR-012) como una tabla de puntos. No se
+reentrena nada. Las cifras están en `reports/metrics/scorecard.json`, la tabla en
+`artifacts/final/scorecard_points.csv` y el análisis en `notebooks/05_scorecard_scaling.ipynb`. La PD
+principal del proyecto sigue siendo la de LightGBM (ADR-013); la del scorecard es la de la logística.
+
+Decisiones:
+- **Escala: 600 puntos = odds 4:1 (PD 20%), PDO 50; más puntos = menos riesgo.** La escala es una
+  convención: no cambia el orden ni la PD. Con este modelo los puntajes posibles van de 419 a 685. Un
+  ancla de 50:1 quedaría fuera de ese rango (el mejor puntaje equivale a odds de unos 13:1), y un PDO
+  de 20 haría mayor el error de redondeo en PD.
+- **Puntos enteros, con los exactos al lado.** Los exactos reproducen la PD del modelo (diferencia
+  máxima de 4e-16 en train). Los enteros la cambian 0.61 puntos porcentuales como máximo y 0.13 en
+  promedio; el AUC en train pasa de 0.7202 a 0.7207, un efecto del redondeo y no una mejora.
+- **Término constante repartido en partes iguales entre las 5 variables**, para que el puntaje sea la
+  suma de cinco números.
+- **Límites de los bins con precisión completa en el archivo.** Las etiquetas son redondeadas; puntuar
+  con ellas podría mover de bin a algunos clientes.
+- **Bandas.** Se fijan con los puntajes fuera de fold de train y una regla fija: 10 bandas iniciales de
+  tamaño parecido; unir vecinas mientras la tasa de default no baje al subir el puntaje; al menos 5%
+  de las cuentas por banda; y unir vecinas cuyas tasas no se distingan (p-valor mayor que 0.05). Este
+  último paso se agregó al ver en train que dos bandas vecinas quedaban con tasas de 12.4% y 12.0%; se
+  decidió antes de mirar las bandas en test.
+- **Una sola tabla de confirmación en test**, con las bandas ya fijadas y sin ajustar nada por lo que
+  muestre. No es un modelo nuevo, pero sí otra mirada al test, y no es del todo independiente: las
+  tasas por decil del campeón en test ya se habían visto en la Fase 5. El código se niega a repetirla
+  con otro scorecard.
+
+Resultado en train: 7 bandas, con tasas de default fuera de fold de 60.6%, 40.1%, 24.3%, 19.6%, 16.2%,
+12.1% y 8.8%. Su orden está garantizado por la regla y no es un hallazgo; los p-valores son optimistas
+porque usan los mismos datos que eligieron las bandas. La banda 6 reúne el 30.9% de las cuentas: en la
+zona de riesgo bajo el scorecard distingue poco.
+
+Limitaciones: las del campeón (ADR-012); la PD del puntaje corresponde a la tasa de default de este
+archivo; las bandas describen riesgo y no son una política de decisión (Fase 13).
