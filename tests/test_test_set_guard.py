@@ -54,6 +54,7 @@ MAY_RUN_FINAL_EVALUATION = {
     "src/creditrisk/models/final_evaluation.py",
     "notebooks/03_pd_model_logistic.ipynb",
     "notebooks/04_model_comparison_gbm.ipynb",
+    "notebooks/05_scorecard_scaling.ipynb",
 }
 
 
@@ -64,7 +65,7 @@ def test_only_listed_files_run_the_final_evaluation():
 
 def test_saved_test_results_are_read_only_by_the_final_evaluation():
     # Reading a test result to make a decision would be as bad as loading the test set.
-    for name in ("pd_logistic_test", "pd_gbm_test"):
+    for name in ("pd_logistic_test", "pd_gbm_test", "scorecard_test"):
         assert _files_using(name) <= {"src/creditrisk/models/final_evaluation.py"}, name
 
 

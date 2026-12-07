@@ -66,6 +66,29 @@ class WoeLogitModel(BaseEstimator):
         return pd.DataFrame({"iv": self.preselection_["iv"], "status": status})
 
 
+def model_spec(model: WoeLogitModel) -> dict:
+    """Variables and coefficients of a fitted model: what identifies it."""
+    return {
+        "final_features": list(model.features_),
+        "coefficients": {k: float(v) for k, v in model.result_.params.items()},
+    }
+
+
+def same_spec(spec: dict, frozen: dict) -> bool:
+    """True if a ``model_spec`` matches a frozen one (same variables, coefficients to 1e-6)."""
+    if spec["final_features"] != frozen["final_features"]:
+        return False
+    frozen_coefs = frozen["coefficients"]
+    if isinstance(frozen_coefs, list):  # the CV report stores the coefficient table as rows
+        frozen_coefs = {row["term"]: row["coef"] for row in frozen_coefs}
+    if set(spec["coefficients"]) != set(frozen_coefs):
+        return False
+    return all(
+        np.isclose(spec["coefficients"][k], frozen_coefs[k], rtol=1e-6, atol=1e-9)
+        for k in frozen_coefs
+    )
+
+
 def cross_validate(
     specs: dict[str, dict],
     X: pd.DataFrame,
