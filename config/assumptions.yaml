@@ -5,11 +5,11 @@ ead:
   # EAD proxy = max(BILL_AMT1, 0) + ccf * max(LIMIT_BAL - BILL_AMT1, 0)
   # The dataset does not contain the balance at default, so ccf cannot be estimated.
   ccf_grid: [0.0, 0.25, 0.50, 0.75, 1.0]
-  ccf_base: null           # choose and justify in Phase 8
+  ccf_base: 0.50           # reference scenario (ADR-015), not a best estimate
 lgd:
   # No recovery data exists in this dataset, so LGD cannot be modelled; it is a scenario input.
   lgd_grid: [0.40, 0.55, 0.70, 0.85]
-  lgd_base: null           # choose and justify in Phase 8
+  lgd_base: 0.55           # reference scenario (ADR-015), not a best estimate
 collections:
   # Treatment effects are not observable here. Keep them as explicit scenario inputs.
   cure_uplift_grid: [0.0, 0.05, 0.10, 0.20]   # absolute increase in cure probability
