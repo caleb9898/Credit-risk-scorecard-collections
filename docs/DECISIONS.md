@@ -566,32 +566,48 @@ Decisiones:
   toda cifra se muestra junto a sus supuestos. El CCF de 50% es el centro de la grilla; es más alto que
   el 10% que el enfoque estándar de Basilea III aplica a las líneas cancelables sin condiciones
   (párrafo 84) y que el 40% de otros compromisos (párrafo 82). La LGD de 55% está algo por encima del
-  piso de 50% que Basilea III fija para el crédito minorista revolvente sin garantía en los modelos
-  internos (párrafo 121). Son parámetros de capital, no mediciones de esta cartera. Fuente: Comité de
+  piso de 50% que Basilea III fija para el crédito minorista revolvente calificado (QRRE) sin
+  garantía en los modelos internos (párrafo 121). Son parámetros de capital, con PD a un año y la
+  definición regulatoria de default, no mediciones de esta cartera. Fuente: Comité de
   Supervisión Bancaria de Basilea (2017), *Basel III: Finalising post-crisis reforms*.
 - **El resultado principal es la sensibilidad**, no una cifra.
 - **Cuentas: las 24,000 de train con PD fuera de fold** (primera repetición). Cada cuenta recibe la PD de
   un modelo que no la vio, y el test no se usa.
 - **PD principal: LightGBM** (ADR-013), con la logística como comparación.
-- **Bandas: las 7 del scorecard publicado** (ADR-014), usadas solo para agrupar.
+- **Bandas: las 7 del scorecard publicado** (ADR-014), para repartir la EL. Ese scorecard se ajustó con
+  estas mismas cuentas; por eso el contraste por banda se hace también con bandas fuera de fold.
 - **Contraste con lo observado:** exposición en default predicha (suma de PD × EAD) frente a la de las
   cuentas que cayeron en default, con intervalo bootstrap. No depende de la LGD, pero sí del CCF
   supuesto, y no valida la EAD.
 - **Horizonte: el default de un solo mes** (octubre de 2005). No es una pérdida a 12 meses ni una
   provisión contable.
 
-Resultados (NT$ de 2005):
+Resultados (NT$ de 2005, default en un mes; CCF y LGD son SUPUESTOS):
 - Con los supuestos de referencia (CCF 50%, LGD 55%), la EAD es de 2,630 millones y la EL de 260 millones
   (9.9% de la EAD); con la PD de la logística, 264 millones.
 - Al recorrer las dos grillas (CCF 0% a 100%, LGD 40% a 85%), la EL va de 106 a 581 millones: cambia 5.5
   veces solo por los supuestos.
 - La PD ponderada por exposición (18.0% con CCF 50%) es menor que la PD media por cuenta (22.1%).
-- Con CCF 50%, la banda 6, de riesgo bajo, acumula la mayor parte de la EL (28.5%) por su tamaño, y la
-  banda 1 el 21.0% con el 10.2% de las cuentas. Con CCF 0% el orden se invierte (24.3% y 27.3%).
-- La razón entre exposición en default predicha y observada va de 0.98 a 1.02 según el CCF con
-  LightGBM, y todos los intervalos incluyen el 1. Puede ser algo optimista, porque los hiperparámetros
-  se eligieron con estos mismos folds.
+- Con CCF 50%, la banda 6, de riesgo bajo, es la que más EL acumula (28.5%), por su tamaño; la banda 1
+  aporta el 21.0% con el 10.2% de las cuentas. Se igualan con un CCF de 9.2%; por debajo, la banda 1 es la
+  que más acumula.
+- **Contraste en el total:** la razón entre exposición en default predicha y observada va de 0.98 a 1.02
+  según el CCF con LightGBM, y todos los intervalos incluyen el 1. Por quintil de exposición (CCF 50%),
+  también.
+- **Contraste por banda (CCF 50%):** con las bandas publicadas todos los intervalos incluyen el 1. Con
+  bandas fuera de fold, la banda 7 queda subestimada (0.84, de 0.74 a 0.98) y la 5 algo sobreestimada
+  (1.08, de 1.01 a 1.16). Son indicios, no una prueba: se miran siete intervalos sin corregir por ello. No
+  se cambia el modelo ni las bandas.
+- El contraste puede ser algo optimista: los hiperparámetros se eligieron con estos mismos folds, que
+  tienen además las salvedades de ADR-010 y ADR-012.
 
-Limitaciones: los mismos CCF y LGD para todas las cuentas, independientes de la PD y de la situación
-económica, cuando en una crisis pueden empeorar a la vez; un solo mes; una muestra cuya tasa de default no
-representa la cartera del banco (`docs/DATA.md`).
+Limitaciones:
+- **La fuente no define "default"** (`docs/DATA.md`), y la LGD solo tiene sentido respecto de esa
+  definición. Si fuera una mora temprana, muchas cuentas se pondrían al día y la LGD adecuada podría quedar
+  por debajo de la grilla. La grilla muestra sensibilidad; no acota la pérdida verdadera.
+- Los mismos CCF y LGD para todas las cuentas, independientes de la PD y de la situación económica, cuando
+  en una crisis pueden empeorar a la vez.
+- Un solo mes, y una muestra cuya tasa de default no representa la cartera del banco.
+- `LIMIT_BAL` no tiene fecha (ADR-009) y entra también en la EAD.
+- En las cuentas con saldo a favor, la fórmula de ADR-004 da un crédito no usado algo mayor que el límite;
+  su efecto en el total es insignificante.
