@@ -15,7 +15,8 @@ def ead_proxy(bill: pd.Series, limit: pd.Series, ccf: float) -> pd.Series:
     """ASSUMPTION: exposure at default = current balance + ``ccf`` x undrawn credit.
 
     The balance is the September bill floored at zero (a credit balance is no exposure). The
-    undrawn credit is the limit minus the bill, floored at zero for accounts over their limit.
+    undrawn credit is the limit minus the bill, floored at zero for accounts over their limit. For
+    a credit balance it is slightly more than the limit (the client can also spend that balance).
     """
     if not 0 <= ccf <= 1:
         raise ValueError("ccf must be between 0 and 1")
@@ -76,6 +77,8 @@ def exposure_check(pd_hat, ead, y, n_boot: int = 1000, seed: int = 0) -> dict[st
     """
     predicted = np.asarray(pd_hat) * np.asarray(ead)
     observed = np.asarray(y) * np.asarray(ead)
+    if observed.sum() == 0:
+        raise ValueError("No exposure in default: the ratio is not defined")
     rng = np.random.default_rng(seed)
     n = len(predicted)
     ratios = np.empty(n_boot)

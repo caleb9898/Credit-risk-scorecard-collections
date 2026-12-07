@@ -61,6 +61,11 @@ def test_exposure_check_known_ratio():
     assert out["ratio_low"] < out["ratio"] < out["ratio_high"]
 
 
+def test_exposure_check_needs_some_default():
+    with pytest.raises(ValueError, match="No exposure in default"):
+        el.exposure_check(PD, BILL.clip(lower=1), [0, 0, 0, 0])
+
+
 def test_exposure_check_is_one_for_a_calibrated_pd():
     rng = np.random.default_rng(0)
     p = rng.uniform(0.05, 0.5, 50_000)

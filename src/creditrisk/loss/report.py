@@ -1,8 +1,12 @@
 """Phase 8 on training data: expected loss of the 24,000 training accounts (ADR-015).
 
 Every account gets the out-of-fold PD (repeat 1) of a model that did not see it, from the project's
-PD model (LightGBM, ADR-013) and from the logistic champion as a comparison. The bands are those of
-the published scorecard (ADR-014) and only group the accounts. The test set is not used.
+PD model (LightGBM, ADR-013) and from the logistic champion as a comparison. The test set is not
+used.
+
+The loss is broken down by the bands of the published scorecard (ADR-014). That card was fitted on
+these same accounts, so the predicted-against-observed check by band is also done with bands from
+the out-of-fold logistic score, which did not see the account.
 """
 
 from __future__ import annotations
@@ -41,6 +45,29 @@ def out_of_fold_pds(train: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"lightgbm": gbm["oof"][1], "logistic": logistic["oof"][1]})
 
 
+def crossover_ccf(by_band_at_0: pd.Series, by_band_at_1: pd.Series, a: int, b: int) -> float | None:
+    """CCF at which bands ``a`` and ``b`` have the same expected loss (None if not within 0-1).
+
+    The expected loss of a band is linear in the CCF, so its values at 0 and 1 are enough.
+    """
+    gap_0 = by_band_at_0[a] - by_band_at_0[b]
+    gap_1 = by_band_at_1[a] - by_band_at_1[b]
+    if gap_0 * gap_1 >= 0:
+        return None
+    return float(gap_0 / (gap_0 - gap_1))
+
+
+def _check_by_group(group, pd_hat, ead, y, n_boot: int, seed: int) -> list[dict]:
+    group = np.asarray(group)
+    return [
+        {
+            "group": int(g),
+            **exposure_check(pd_hat[group == g], ead[group == g], y[group == g], n_boot, seed),
+        }
+        for g in np.unique(group)
+    ]
+
+
 def loss_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 1000) -> dict:
     """Expected loss by account, band and portfolio, and its sensitivity to the assumptions."""
     assumptions = load_config("assumptions")
@@ -50,8 +77,9 @@ def loss_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 1000) -> d
     bill, limit, y = train["BILL_AMT1"], train["LIMIT_BAL"], train[TARGET]
     main = pds["lightgbm"]
 
-    table, _, edges = load_scorecard()
+    table, scaling, edges = load_scorecard()
     band = assign_band(score(table, build_features(train)), edges)
+    oof_band = assign_band(np.rint(scaling.score_from_pd(pds["logistic"])), edges)
     ead = ead_proxy(bill, limit, ccf)
     el = expected_loss(main, ead, lgd)
     largest = el.sort_values(ascending=False)
@@ -68,11 +96,12 @@ def loss_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 1000) -> d
             result = exposure_check(pds[model], ead_proxy(bill, limit, value), y, n_boot, seed)
             checks.append({"model": model, "ccf": value, **result})
 
-    checks_by_band = []
-    for b in sorted(set(band)):
-        rows = band == b
-        result = exposure_check(main[rows], ead[rows], y[rows], n_boot, seed)
-        checks_by_band.append({"band": int(b), **result})
+    el_at = {
+        value: expected_loss(main, ead_proxy(bill, limit, value), lgd).groupby(band).sum()
+        for value in (0.0, 1.0)
+    }
+    balance, undrawn = bill.clip(lower=0), (limit - bill).clip(lower=0)
+    by_size = pd.qcut(ead, 5, labels=False) + 1
 
     return {
         "ASSUMPTIONS": {
@@ -107,6 +136,13 @@ def loss_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 1000) -> d
         "el_max_over_min": float(grid["el"].max() / grid["el"].min()),
         "bands": records(loss_by_group(band, main, ead, lgd).rename(columns={"group": "band"})),
         "share_el_by_band_and_ccf": bands_by_ccf,
+        "ccf_where_bands_1_and_6_have_equal_el": crossover_ccf(el_at[0.0], el_at[1.0], 1, 6),
+        "share_balance_by_band": (balance.groupby(band).sum() / balance.sum()).tolist(),
+        "share_undrawn_by_band": (undrawn.groupby(band).sum() / undrawn.sum()).tolist(),
         "exposure_check": checks,
-        "exposure_check_by_band_reference_ccf": checks_by_band,
+        "exposure_check_reference_ccf": {
+            "by_published_band": _check_by_group(band, main, ead, y, n_boot, seed),
+            "by_out_of_fold_band": _check_by_group(oof_band, main, ead, y, n_boot, seed),
+            "by_exposure_quintile": _check_by_group(by_size, main, ead, y, n_boot, seed),
+        },
     }
