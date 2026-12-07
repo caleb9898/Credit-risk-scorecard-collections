@@ -1071,7 +1071,7 @@
   },
   "provenance": {
     "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
-    "git_sha": "7e1e2fc66109a4e82575ed88f0053cecc3180da3",
+    "git_sha": "98fead0fd3966093de322a32fd193519a4c9d211",
     "library_versions": {
       "joblib": "1.6.0",
       "lightgbm": "4.7.0",

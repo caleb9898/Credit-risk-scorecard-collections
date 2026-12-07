@@ -545,5 +545,12 @@ el modelo sí vio a los clientes), el 10.0% de las cuentas cambia de banda, y la
 (p = 0.060). La banda 6 reúne el 30.9% de las cuentas con los puntajes fuera de fold y el 33.6% con la
 tabla publicada: en la zona de riesgo bajo el scorecard distingue poco.
 
+Confirmación en test (una sola vez, `reports/metrics/scorecard_test.json`): la tasa de default baja de
+banda en banda (63.3%, 40.7%, 26.8%, 19.5%, 14.6%, 12.3% y 10.1%), y también sin gemelos. Las cuatro
+primeras diferencias son significativas al 5%; entre las bandas 5 y 6 (p = 0.068) y entre la 6 y la 7
+(p = 0.139) no son concluyentes. La PD media de cada banda cae dentro del intervalo del 95% de su tasa
+observada; sin gemelos, la excepción es la banda 5 (PD 16.3% frente a 13.5%, con intervalo de 11.5% a
+15.7%). Ni los puntos ni las bandas se cambiaron por este resultado.
+
 Limitaciones: las del campeón (ADR-012); la PD del puntaje corresponde a la tasa de default de este
 archivo; las bandas describen riesgo y no son una política de decisión (Fase 13).
