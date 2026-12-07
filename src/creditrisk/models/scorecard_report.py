@@ -1,7 +1,10 @@
 """Phase 7 on training data: build the scorecard and its bands from the frozen champion (ADR-014).
 
 The bands are set with out-of-fold scores (repeat 1 of the cross-validation), so the default rate
-of a band does not come from a model that saw those clients. Nothing here touches the test set.
+of a band does not come from a model that saw those clients. The fold models refit the whole chain
+and may use other variables than the published card, so the edges are transferred to the card; the
+report also gives the bands of the published card on train (in-sample). Nothing here touches the
+test set.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from creditrisk.models.pipeline import WoeLogitModel, cross_validate, model_spec
 from creditrisk.models.scorecard import (
     assign_band,
     band_table,
+    card_identity,
     equal_size_edges,
     make_bands,
     neighbour_p_values,
@@ -57,15 +61,12 @@ def scorecard_report(train: pd.DataFrame, model: WoeLogitModel) -> tuple[dict, p
     folds = list(make_cv().split(np.zeros(len(y)), y))
     cv = cross_validate(champion_specs(), X, y, folds, n_folds=config["split"]["cv_folds"])
     oof_score = np.rint(scaling.score_from_pd(cv["oof"][1])).astype(int)
-    edges = make_bands(
-        oof_score,
-        y,
-        settings["initial_bands"],
-        settings["min_band_share"],
-        settings["max_band_p_value"],
-    )
+    rule = (oof_score, y, settings["initial_bands"], settings["min_band_share"])
+    edges = make_bands(*rule, max_p=settings["max_band_p_value"])
+    edges_before_p_rule = make_bands(*rule, max_p=1.0)
     initial_edges = equal_size_edges(oof_score, settings["initial_bands"])
     oof_bands = band_table(oof_score, y, edges, scaling)
+    card_bands = band_table(integer, y, edges, scaling)
 
     per_feature = table.groupby("feature", sort=False)["points"]
     report = {
@@ -95,17 +96,23 @@ def scorecard_report(train: pd.DataFrame, model: WoeLogitModel) -> tuple[dict, p
             "train_auc_integer_points": auc(y, -integer),
         },
         "initial_bands_oof": records(band_table(oof_score, y, initial_edges, scaling)),
+        "bands_oof_before_p_value_rule": records(
+            band_table(oof_score, y, edges_before_p_rule, scaling)
+        ),
         "band_edges": edges,
+        "card": card_identity(table, scaling, edges),
         "bands_oof": records(oof_bands),
         "bands_oof_ordered": rates_fall(oof_bands),
         "bands_oof_neighbour_p_values": neighbour_p_values(
             oof_bands["n"], oof_bands["defaults"]
         ).tolist(),
-        "band_share_final_card": (
-            pd.Series(assign_band(integer, edges))
-            .value_counts(normalize=True)
-            .sort_index()
-            .to_dict()
+        "bands_card_in_sample": records(card_bands),
+        "bands_card_in_sample_ordered": rates_fall(card_bands),
+        "bands_card_in_sample_neighbour_p_values": neighbour_p_values(
+            card_bands["n"], card_bands["defaults"]
+        ).tolist(),
+        "share_changing_band_oof_to_card": float(
+            (assign_band(oof_score, edges) != assign_band(integer, edges)).mean()
         ),
     }
     return report, table, edges

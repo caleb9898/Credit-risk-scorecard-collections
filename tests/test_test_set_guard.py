@@ -75,6 +75,16 @@ def test_the_challenger_notebook_runs_only_the_challenger_evaluation():
     assert "evaluate_on_test(" not in notebook
 
 
+def test_the_scorecard_notebook_runs_only_the_band_confirmation():
+    notebook = dict(_source_code())["notebooks/05_scorecard_scaling.ipynb"]
+    assert "evaluate_on_test" not in notebook
+    assert "evaluate_challenger_on_test" not in notebook
+    assert _files_using("confirm_scorecard_on_test") <= {
+        "src/creditrisk/models/final_evaluation.py",
+        "notebooks/05_scorecard_scaling.ipynb",
+    }
+
+
 def test_only_listed_files_load_all_rows():
     assert _files_using("load_project_data") <= MAY_LOAD_ALL_ROWS
 

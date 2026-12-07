@@ -42,8 +42,11 @@ from creditrisk.models.pipeline import WoeLogitModel, model_spec, same_spec
 from creditrisk.models.scorecard import (
     ARTIFACTS_DIR,
     band_table,
+    card_identity,
     load_scorecard,
+    neighbour_p_values,
     rates_fall,
+    same_card,
     score,
 )
 from creditrisk.reporting import METRICS_DIR, save_metrics
@@ -266,52 +269,44 @@ def confirm_scorecard_on_test(
 ) -> dict:
     """Default rate by score band on test, with the saved scorecard and the bands set on train.
 
-    Refuses to run if the saved points or bands are not those of ``scorecard.json``, if the exact
-    points do not reproduce the champion's Phase 5 test AUC, or if the test was already used with
-    another scorecard. Saves ``scorecard_test.json``.
+    The table with all test rows is the main one; the one without twins is a sensitivity. Refuses
+    to run if the saved card (scale, bins, points, bands) is not the one of ``scorecard.json``, if
+    the test was already used with another card, or if the exact points do not reproduce the
+    champion's Phase 5 test AUC. Saves ``scorecard_test.json``.
     """
     folder = METRICS_DIR if metrics_dir is None else Path(metrics_dir)
     table, scaling, edges = load_scorecard(
         ARTIFACTS_DIR if artifacts_dir is None else artifacts_dir
     )
-    card = {"points": [int(p) for p in table["points"]], "band_edges": edges}
+    card = card_identity(table, scaling, edges)
 
     frozen = _read_metrics(folder, SCORECARD_METRICS)
-    if frozen is None:
-        raise FileNotFoundError(f"{SCORECARD_METRICS}.json not found: build the scorecard first")
-    frozen_card = {
-        "points": [row["points"] for row in frozen["points"]],
-        "band_edges": frozen["band_edges"],
-    }
-    if card != frozen_card:
+    phase5 = _read_metrics(folder, TEST_METRICS)
+    if frozen is None or phase5 is None:
+        raise FileNotFoundError(f"{SCORECARD_METRICS}.json and {TEST_METRICS}.json are needed")
+    if not same_card(card, frozen["card"]):
         raise ValueError(f"The saved scorecard is not the one of {SCORECARD_METRICS}.json")
     previous = _read_metrics(folder, SCORECARD_TEST_METRICS)
-    if previous is not None and previous["scorecard"] != card:
+    if previous is not None and not same_card(card, previous["card"]):
         raise ValueError("The test set was already used with a different scorecard")
 
     train, test = load_train(), load_test()
     twin = has_twin_in(test, train)
     X_test, y_test = build_features(test), test[TARGET]
-    exact_auc = auc(y_test, scaling.pd_from_score(score(table, X_test, "points_exact")))
-    phase5 = _read_metrics(folder, TEST_METRICS)
-    if phase5 is not None:
-        phase5_auc = phase5["models"]["champion"]["all_rows"]["auc"]["estimate"]
-        if not np.isclose(exact_auc, phase5_auc, rtol=0, atol=1e-6):
-            raise ValueError("The scorecard does not reproduce the champion's Phase 5 test AUC")
+    card_auc = auc(y_test, -score(table, X_test, "points_exact"))
+    phase5_auc = phase5["models"]["champion"]["all_rows"]["auc"]["estimate"]
+    if not np.isclose(card_auc, phase5_auc, rtol=0, atol=1e-6):
+        raise ValueError("The scorecard does not reproduce the champion's Phase 5 test AUC")
 
     scores = score(table, X_test)
-    bands = {
-        "all_rows": band_table(scores, y_test, edges, scaling),
-        "without_twins": band_table(scores[~twin], y_test[~twin], edges, scaling),
-    }
-    out = {
-        "n_test_rows": int(len(test)),
-        "scorecard": card,
-        "auc_exact_points": exact_auc,
-        "auc_integer_points": auc(y_test, -scores),
-        "bands": {name: records(table_) for name, table_ in bands.items()},
-        "ordered": {name: rates_fall(table_) for name, table_ in bands.items()},
-    }
+    out = {"n_test_rows": int(len(test)), "card": card, "matches_phase5_auc": True}
+    for name, rows in {"all_rows": np.ones(len(test), bool), "without_twins": ~twin}.items():
+        bands = band_table(scores[rows], y_test[rows], edges, scaling)
+        out[name] = {
+            "bands": records(bands),
+            "ordered": rates_fall(bands),
+            "neighbour_p_values": neighbour_p_values(bands["n"], bands["defaults"]).tolist(),
+        }
     raw_sha256 = load_config("project")["data"]["raw_sha256"]
     save_metrics(SCORECARD_TEST_METRICS, out, raw_sha256, metrics_dir=folder)
     return out

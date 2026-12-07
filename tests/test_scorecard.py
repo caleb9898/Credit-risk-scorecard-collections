@@ -92,6 +92,18 @@ def test_saved_scorecard_gives_identical_scores(fitted, tmp_path):
         assert sc.score(loaded, X, column).equals(sc.score(table, X, column))
 
 
+def test_same_card_notices_any_change(fitted):
+    table = fitted[3]
+    card = sc.card_identity(table, SCALING, [550, 600])
+    assert sc.same_card(card, sc.card_identity(table.copy(), SCALING, [550, 600]))
+    assert not sc.same_card(card, sc.card_identity(table, SCALING, [550, 601]))
+    assert not sc.same_card(card, sc.card_identity(table, sc.Scaling(600, 4, 20), [550, 600]))
+    for column in ("lower", "points", "points_exact"):
+        changed = table.copy()
+        changed.loc[1, column] += 1
+        assert not sc.same_card(card, sc.card_identity(changed, SCALING, [550, 600])), column
+
+
 # --- bands --------------------------------------------------------------------------------------
 
 
@@ -142,6 +154,11 @@ def test_make_bands_respects_the_minimum_share():
 def test_make_bands_gives_one_band_when_the_score_is_useless():
     scores, y = _scores([0.1, 0.2, 0.3, 0.4])
     assert sc.make_bands(scores, y, n_initial=4, min_share=0.05, max_p=0.05) == []
+
+
+def test_rates_fall_cannot_be_confirmed_with_an_empty_band():
+    scores, y = _scores([0.5, 0.2])
+    assert not sc.rates_fall(sc.band_table(scores, y, [150, 160], SCALING))
 
 
 def test_rates_fall_detects_an_inversion():

@@ -209,8 +209,11 @@ def band_table(scores, y, edges: list[int], scaling: Scaling) -> pd.DataFrame:
 
 
 def rates_fall(table: pd.DataFrame) -> bool:
-    """True if the observed default rate falls from every band to the next safer one."""
-    return bool((table["default_rate"].astype(float).diff().dropna() < 0).all())
+    """True if the observed default rate falls from every band to the next safer one.
+
+    An empty band has no default rate, so the order cannot be confirmed: the answer is False.
+    """
+    return bool((np.diff(table["default_rate"].astype(float)) < 0).all())
 
 
 # --- artifacts ----------------------------------------------------------------------------------
@@ -229,9 +232,49 @@ def save_scorecard(
     )
 
 
+def card_identity(table: pd.DataFrame, scaling: Scaling, edges: list[int]) -> dict:
+    """Everything that determines a client's score, PD and band, as a JSON-friendly dict.
+
+    Open bin limits (infinite) and the limits of the missing bin are written as None.
+    """
+    rows = table[["feature", "lower", "upper", "is_missing", "points_exact", "points"]]
+    rows = rows.replace([np.inf, -np.inf], np.nan).astype(object)
+    return {
+        "scaling": asdict(scaling),
+        "band_edges": [int(e) for e in edges],
+        "bins": rows.where(rows.notna(), None).to_dict(orient="records"),
+    }
+
+
+def same_card(card: dict, other: dict) -> bool:
+    """True if two ``card_identity`` dicts are the same scorecard.
+
+    Bin limits and exact points are compared to a relative 1e-6, so that rebuilding the card on
+    another platform is not taken for a different card.
+    """
+    if card["scaling"] != other["scaling"] or card["band_edges"] != other["band_edges"]:
+        return False
+    if len(card["bins"]) != len(other["bins"]):
+        return False
+    for a, b in zip(card["bins"], other["bins"], strict=True):
+        if any(a[k] != b[k] for k in ("feature", "is_missing", "points")):
+            return False
+        for k in ("lower", "upper", "points_exact"):
+            if (a[k] is None) != (b[k] is None):
+                return False
+            if a[k] is not None and not np.isclose(a[k], b[k], rtol=1e-6, atol=0):
+                return False
+    return True
+
+
 def load_scorecard(folder: Path = ARTIFACTS_DIR) -> tuple[pd.DataFrame, Scaling, list[int]]:
     """Read back the points table, the scale and the band edges."""
     folder = Path(folder)
-    table = pd.read_csv(folder / POINTS_FILE, float_precision="round_trip")
+    # Python's float() reads back exactly the number that was written.
+    exact = dict.fromkeys(
+        ["lower", "upper", "default_rate_train", "woe", "points_exact"],
+        lambda text: float(text) if text else np.nan,
+    )
+    table = pd.read_csv(folder / POINTS_FILE, converters=exact)
     meta = json.loads((folder / META_FILE).read_text(encoding="utf-8"))
     return table, Scaling(**meta["scaling"]), meta["band_edges"]
