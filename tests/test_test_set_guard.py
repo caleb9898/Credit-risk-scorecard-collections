@@ -53,12 +53,25 @@ def test_only_listed_files_read_the_split_or_the_raw_file_directly():
 MAY_RUN_FINAL_EVALUATION = {
     "src/creditrisk/models/final_evaluation.py",
     "notebooks/03_pd_model_logistic.ipynb",
+    "notebooks/04_model_comparison_gbm.ipynb",
 }
 
 
 def test_only_listed_files_run_the_final_evaluation():
     assert _files_using("evaluate_on_test") <= MAY_RUN_FINAL_EVALUATION
     assert _files_using("final_evaluation") <= MAY_RUN_FINAL_EVALUATION
+
+
+def test_saved_test_results_are_read_only_by_the_final_evaluation():
+    # Reading a test result to make a decision would be as bad as loading the test set.
+    for name in ("pd_logistic_test", "pd_gbm_test"):
+        assert _files_using(name) <= {"src/creditrisk/models/final_evaluation.py"}, name
+
+
+def test_the_challenger_notebook_runs_only_the_challenger_evaluation():
+    # Notebook 04 may evaluate the challenger, never re-run the Phase 5 evaluation.
+    notebook = dict(_source_code())["notebooks/04_model_comparison_gbm.ipynb"]
+    assert "evaluate_on_test(" not in notebook
 
 
 def test_only_listed_files_load_all_rows():

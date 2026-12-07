@@ -49,13 +49,21 @@ def test_train_report_structure(small_report):
     assert report["bootstrap_seed"] == 20261004
 
 
+@pytest.fixture(scope="module")
+def fitted(train):
+    """Models fitted once on part of train, with their frozen report."""
+    fit_rows = train.iloc[:12000]
+    report, models, _ = rp.train_report(fit_rows, n_boot=20)
+    return fit_rows, report, models
+
+
 @pytest.fixture
-def frozen_setup(train, tmp_path, monkeypatch):
-    """Models fitted on part of train, a frozen CV report for them, and a stand-in test set."""
-    fit_rows, stand_in = train.iloc[:12000], train.iloc[12000:15000]
+def frozen_setup(train, fitted, tmp_path, monkeypatch):
+    """A frozen CV report in a temporary folder, and a slice of train standing in for the test."""
+    fit_rows, report, models = fitted
+    stand_in = train.iloc[12000:15000]
     monkeypatch.setattr(fe, "load_train", lambda: fit_rows)
     monkeypatch.setattr(fe, "load_test", lambda: stand_in)
-    report, models, _ = rp.train_report(fit_rows, n_boot=20)
     save_metrics(fe.CV_METRICS, report, "abc", metrics_dir=tmp_path)
     return models, stand_in, fit_rows, tmp_path
 

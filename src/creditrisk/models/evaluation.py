@@ -44,7 +44,7 @@ def operating_points(y, p, flag_rates=(0.1, 0.2, 0.3), thresholds=(0.5,)) -> pd.
     return table
 
 
-def _records(table: pd.DataFrame) -> list[dict]:
+def records(table: pd.DataFrame) -> list[dict]:
     """Rows of a table as JSON-friendly dicts, writing missing values as null."""
     return table.astype(object).where(table.notna(), None).to_dict(orient="records")
 
@@ -70,7 +70,7 @@ def evaluate_predictions(
         out[name] = {"estimate": estimate, "low": low, "high": high}
     out["mean_pd"] = float(p.mean())
     out["calibration"] = calibration_summary(y, p)
-    out["calibration_by_decile"] = _records(calibration_table(y, p))
+    out["calibration_by_decile"] = records(calibration_table(y, p))
     points = operating_points(y, p, flag_rates, thresholds).reset_index()
-    out["operating_points"] = _records(points)
+    out["operating_points"] = records(points)
     return out

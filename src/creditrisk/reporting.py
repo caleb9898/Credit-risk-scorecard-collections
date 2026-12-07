@@ -22,7 +22,16 @@ from creditrisk.config import REPO_ROOT, load_config
 METRICS_DIR = REPO_ROOT / "reports" / "metrics"
 
 # Libraries whose version can change a result (random splits, solvers, numerical defaults).
-TRACKED_LIBRARIES = ["numpy", "pandas", "scipy", "scikit-learn", "statsmodels", "optbinning"]
+TRACKED_LIBRARIES = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "statsmodels",
+    "optbinning",
+    "lightgbm",
+    "joblib",
+]
 
 
 def _git(*args: str) -> str | None:
@@ -88,3 +97,9 @@ def save_metrics(
     path = folder / f"{name}.json"
     path.write_text(text + "\n", encoding="utf-8", newline="\n")
     return path
+
+
+def load_metrics(name: str, metrics_dir: Path | None = None) -> dict:
+    """The ``metrics`` block of ``<metrics_dir>/<name>.json`` (default ``reports/metrics``)."""
+    folder = METRICS_DIR if metrics_dir is None else Path(metrics_dir)
+    return json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))["metrics"]

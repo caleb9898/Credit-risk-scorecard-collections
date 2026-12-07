@@ -1,0 +1,102 @@
+{
+  "specs": {
+    "LIMIT_BAL": {
+      "dtype": "numerical",
+      "monotonic_trend": "descending"
+    },
+    "UTIL_1": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "UTIL_2": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "UTIL_3": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "UTIL_4": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "UTIL_5": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "UTIL_6": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "UTIL_MEAN": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "UTIL_MAX": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "UTIL_TREND": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "PAY_RATIO_1": {
+      "dtype": "numerical",
+      "monotonic_trend": "descending"
+    },
+    "PAY_RATIO_2": {
+      "dtype": "numerical",
+      "monotonic_trend": "descending"
+    },
+    "PAY_RATIO_3": {
+      "dtype": "numerical",
+      "monotonic_trend": "descending"
+    },
+    "PAY_RATIO_4": {
+      "dtype": "numerical",
+      "monotonic_trend": "descending"
+    },
+    "PAY_RATIO_5": {
+      "dtype": "numerical",
+      "monotonic_trend": "descending"
+    },
+    "PAY_RATIO_MEAN": {
+      "dtype": "numerical",
+      "monotonic_trend": "descending"
+    },
+    "N_DELAY_MONTHS": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "MAX_DELAY": {
+      "dtype": "numerical",
+      "monotonic_trend": "ascending"
+    },
+    "MONTHS_SINCE_DELAY": {
+      "dtype": "numerical",
+      "monotonic_trend": "descending"
+    },
+    "INACTIVE": {
+      "dtype": "categorical",
+      "monotonic_trend": null
+    }
+  },
+  "params": {
+    "learning_rate": 0.05,
+    "n_estimators": 800,
+    "num_leaves": 16,
+    "min_child_samples": 400,
+    "subsample": 1.0,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 10.0
+  },
+  "seed": 20261004,
+  "categories": {
+    "INACTIVE": [
+      "0",
+      "1"
+    ]
+  },
+  "fingerprint": "89ff33a9c0c113e718b2a7cf45f4c267505ae1f7102c6fc2dd710ce3d4f8e88b",
+  "lightgbm_version": "4.7.0"
+}

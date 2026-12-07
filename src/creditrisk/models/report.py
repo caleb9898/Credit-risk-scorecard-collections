@@ -19,7 +19,7 @@ from creditrisk.data.schema import TARGET
 from creditrisk.data.split import make_cv
 from creditrisk.features.engineering import FEATURE_SPECS, build_features
 from creditrisk.features.selection import champion_specs
-from creditrisk.models.evaluation import _records, evaluate_predictions
+from creditrisk.models.evaluation import evaluate_predictions, records
 from creditrisk.models.logistic import coefficient_table
 from creditrisk.models.pipeline import WoeLogitModel, cross_validate
 from creditrisk.validation.metrics import auc
@@ -88,8 +88,8 @@ def train_report(
         report["models"][name] = {
             "candidates": list(specs),
             "final_features": list(model.features_),
-            "coefficients": _records(coefficient_table(model.result_).reset_index()),
-            "selection": _records(summary),
+            "coefficients": records(coefficient_table(model.result_).reset_index()),
+            "selection": records(summary),
             "train_fit_auc": auc(y, model.predict_pd(X)),
             "cv": _cv_summary(cv, y, thresholds, n_boot, seed),
         }
