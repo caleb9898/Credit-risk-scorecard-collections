@@ -10,6 +10,9 @@ nothing is changed afterwards because of what the test shows.
 - Phase 6, ``evaluate_challenger_on_test``: the LightGBM challenger is loaded from its saved trees
   and must match the fingerprint of ``pd_gbm_cv.json``; the result goes to ``pd_gbm_test.json``,
   with the champion rule of ADR-013 applied.
+- Phase 7, ``confirm_scorecard_on_test``: the points table and bands are read from
+  ``artifacts/final``; one table of default rates by band goes to ``scorecard_test.json``. It is not
+  a new model but the champion written as points, and nothing is adjusted to it (ADR-014).
 
 If a result file already exists for a different model, the function refuses to run, so the test
 set can never be used to compare a second version of a model. Running it again on the same frozen
@@ -33,36 +36,24 @@ from creditrisk.config import load_config
 from creditrisk.data.schema import TARGET
 from creditrisk.data.split import has_twin_in, load_test, load_train
 from creditrisk.features.engineering import build_features
-from creditrisk.models.evaluation import evaluate_predictions
+from creditrisk.models.evaluation import evaluate_predictions, records
 from creditrisk.models.gbm import FROZEN_DIR, load_frozen, model_fingerprint
-from creditrisk.models.pipeline import WoeLogitModel
+from creditrisk.models.pipeline import WoeLogitModel, model_spec, same_spec
+from creditrisk.models.scorecard import (
+    ARTIFACTS_DIR,
+    band_table,
+    card_identity,
+    load_scorecard,
+    neighbour_p_values,
+    rates_fall,
+    same_card,
+    score,
+)
 from creditrisk.reporting import METRICS_DIR, save_metrics
 from creditrisk.validation.metrics import auc, ks_statistic, paired_bootstrap_diff
 
 CV_METRICS = "pd_logistic_cv"
 TEST_METRICS = "pd_logistic_test"
-
-
-def model_spec(model: WoeLogitModel) -> dict:
-    """Variables and coefficients of a fitted model: what identifies it."""
-    return {
-        "final_features": list(model.features_),
-        "coefficients": {k: float(v) for k, v in model.result_.params.items()},
-    }
-
-
-def _same_spec(spec: dict, frozen: dict) -> bool:
-    if spec["final_features"] != frozen["final_features"]:
-        return False
-    frozen_coefs = frozen["coefficients"]
-    if isinstance(frozen_coefs, list):  # the CV report stores the coefficient table as rows
-        frozen_coefs = {row["term"]: row["coef"] for row in frozen_coefs}
-    if set(spec["coefficients"]) != set(frozen_coefs):
-        return False
-    return all(
-        np.isclose(spec["coefficients"][k], frozen_coefs[k], rtol=1e-6, atol=1e-9)
-        for k in frozen_coefs
-    )
 
 
 def _read_metrics(folder: Path, name: str) -> dict | None:
@@ -93,12 +84,12 @@ def evaluate_on_test(
         raise FileNotFoundError(f"{CV_METRICS}.json not found: freeze the models first")
     specs = {name: model_spec(model) for name, model in models.items()}
     for name, spec in specs.items():
-        if not _same_spec(spec, frozen["models"][name]):
+        if not same_spec(spec, frozen["models"][name]):
             raise ValueError(f"Model '{name}' is not the frozen model of {CV_METRICS}.json")
     previous = _read_metrics(folder, TEST_METRICS)
     if previous is not None:
         for name, spec in specs.items():
-            if not _same_spec(spec, previous["frozen_models"][name]):
+            if not same_spec(spec, previous["frozen_models"][name]):
                 raise ValueError(
                     f"The test set was already evaluated with a different '{name}' model; "
                     "it cannot be used to evaluate a second version."
@@ -203,7 +194,7 @@ def evaluate_challenger_on_test(
     fingerprint = model_fingerprint(challenger)
     if fingerprint != frozen_gbm["frozen"]["frozen_fingerprint"]:
         raise ValueError(f"The saved challenger is not the frozen model of {GBM_CV_METRICS}.json")
-    if not _same_spec(model_spec(champion), frozen_logistic["models"]["champion"]):
+    if not same_spec(model_spec(champion), frozen_logistic["models"]["champion"]):
         raise ValueError(f"The champion is not the frozen model of {CV_METRICS}.json")
     previous = _read_metrics(folder, GBM_TEST_METRICS)
     if previous is not None and previous["frozen_fingerprint"] != fingerprint:
@@ -264,4 +255,58 @@ def evaluate_challenger_on_test(
         ),
     }
     save_metrics(GBM_TEST_METRICS, out, config["data"]["raw_sha256"], metrics_dir=folder)
+    return out
+
+
+# --- Phase 7: the score bands (ADR-014) ---------------------------------------------------------
+
+SCORECARD_METRICS = "scorecard"
+SCORECARD_TEST_METRICS = "scorecard_test"
+
+
+def confirm_scorecard_on_test(
+    metrics_dir: Path | None = None, artifacts_dir: Path | None = None
+) -> dict:
+    """Default rate by score band on test, with the saved scorecard and the bands set on train.
+
+    The table with all test rows is the main one; the one without twins is a sensitivity. Refuses
+    to run if the saved card (scale, bins, points, bands) is not the one of ``scorecard.json``, if
+    the test was already used with another card, or if the exact points do not reproduce the
+    champion's Phase 5 test AUC. Saves ``scorecard_test.json``.
+    """
+    folder = METRICS_DIR if metrics_dir is None else Path(metrics_dir)
+    table, scaling, edges = load_scorecard(
+        ARTIFACTS_DIR if artifacts_dir is None else artifacts_dir
+    )
+    card = card_identity(table, scaling, edges)
+
+    frozen = _read_metrics(folder, SCORECARD_METRICS)
+    phase5 = _read_metrics(folder, TEST_METRICS)
+    if frozen is None or phase5 is None:
+        raise FileNotFoundError(f"{SCORECARD_METRICS}.json and {TEST_METRICS}.json are needed")
+    if not same_card(card, frozen["card"]):
+        raise ValueError(f"The saved scorecard is not the one of {SCORECARD_METRICS}.json")
+    previous = _read_metrics(folder, SCORECARD_TEST_METRICS)
+    if previous is not None and not same_card(card, previous["card"]):
+        raise ValueError("The test set was already used with a different scorecard")
+
+    train, test = load_train(), load_test()
+    twin = has_twin_in(test, train)
+    X_test, y_test = build_features(test), test[TARGET]
+    card_auc = auc(y_test, -score(table, X_test, "points_exact"))
+    phase5_auc = phase5["models"]["champion"]["all_rows"]["auc"]["estimate"]
+    if not np.isclose(card_auc, phase5_auc, rtol=0, atol=1e-6):
+        raise ValueError("The scorecard does not reproduce the champion's Phase 5 test AUC")
+
+    scores = score(table, X_test)
+    out = {"n_test_rows": int(len(test)), "card": card, "matches_phase5_auc": True}
+    for name, rows in {"all_rows": np.ones(len(test), bool), "without_twins": ~twin}.items():
+        bands = band_table(scores[rows], y_test[rows], edges, scaling)
+        out[name] = {
+            "bands": records(bands),
+            "ordered": rates_fall(bands),
+            "neighbour_p_values": neighbour_p_values(bands["n"], bands["defaults"]).tolist(),
+        }
+    raw_sha256 = load_config("project")["data"]["raw_sha256"]
+    save_metrics(SCORECARD_TEST_METRICS, out, raw_sha256, metrics_dir=folder)
     return out

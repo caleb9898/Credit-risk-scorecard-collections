@@ -7,3 +7,10 @@ split:
 data:
   raw_file: default_of_credit_card_clients.xls
   raw_sha256: 30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933
+scorecard:                 # ADR-014
+  base_score: 600          # score at the base odds
+  base_odds: 4             # non-defaults per default at the base score (PD 20%)
+  pdo: 50                  # points that double the odds
+  initial_bands: 10        # equal-size bands before merging
+  min_band_share: 0.05     # smallest share of accounts in a band
+  max_band_p_value: 0.05   # neighbouring bands with a larger p-value are merged
