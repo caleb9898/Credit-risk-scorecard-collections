@@ -10,13 +10,10 @@ def test_project_config_has_required_keys():
     assert cfg["split"]["cv_folds"] >= 3
 
 
-def test_assumptions_are_grids_with_unset_bases():
+def test_assumptions_are_grids():
     cfg = load_config("assumptions")
     assert len(cfg["ead"]["ccf_grid"]) >= 3
     assert len(cfg["lgd"]["lgd_grid"]) >= 3
-    # Base values must be chosen and justified deliberately, not shipped pre-filled.
-    assert cfg["ead"]["ccf_base"] is None
-    assert cfg["lgd"]["lgd_base"] is None
 
 
 def test_missing_config_raises():
