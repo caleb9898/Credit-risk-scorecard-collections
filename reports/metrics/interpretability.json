@@ -1,0 +1,403 @@
+{
+  "metrics": {
+    "consistency_checks": {
+      "card_vs_logistic_max_abs_error_log_odds": 4.996003610813204e-16,
+      "centred_points_sum_max_abs_error": 1.3322676295501878e-15,
+      "lightgbm_max_abs_error_log_odds": 5.329070518200751e-15,
+      "lightgbm_max_abs_error_pd": 1.1102230246251565e-15,
+      "shortfall_equals_gap_to_best_score": true
+    },
+    "data": "training accounts (in-sample: both models were fitted on them); test not used",
+    "examples": [
+      {
+        "account": 11272,
+        "band": 1,
+        "card_values": {
+          "LIMIT_BAL": 20000.0,
+          "N_DELAY_MONTHS": 2.0,
+          "PAY_RATIO_1": 0.0,
+          "PAY_RATIO_4": 0.0,
+          "PAY_RATIO_MEAN": 0.004
+        },
+        "observed_default": 0,
+        "pd_card": 0.6319647279478622,
+        "pd_lightgbm": 0.6505266579048106,
+        "points": {
+          "LIMIT_BAL": 97,
+          "N_DELAY_MONTHS": 62,
+          "PAY_RATIO_1": 100,
+          "PAY_RATIO_4": 110,
+          "PAY_RATIO_MEAN": 92
+        },
+        "reasons": [
+          {
+            "feature": "N_DELAY_MONTHS",
+            "points_below_best": 87,
+            "text": "Meses con atraso en el pago entre abril y agosto"
+          },
+          {
+            "feature": "PAY_RATIO_MEAN",
+            "points_below_best": 47,
+            "text": "Proporci\u00f3n pagada de lo facturado, en promedio (pagos de mayo a septiembre)"
+          },
+          {
+            "feature": "LIMIT_BAL",
+            "points_below_best": 43,
+            "text": "Monto de la l\u00ednea de cr\u00e9dito"
+          }
+        ],
+        "rule": "high_risk",
+        "score": 461,
+        "shap_by_family": {
+          "credit_limit": 0.21055427197440918,
+          "delay_history": 1.1283460428737764,
+          "inactive": -0.011181179638144993,
+          "payment_ratio": 0.629500365549223,
+          "utilisation": 0.1361309978971612
+        },
+        "top_shap_features": [
+          {
+            "feature": "MONTHS_SINCE_DELAY",
+            "shap": 0.6863344182417194,
+            "value": 1.0
+          },
+          {
+            "feature": "N_DELAY_MONTHS",
+            "shap": 0.23181797308267246,
+            "value": 2.0
+          },
+          {
+            "feature": "LIMIT_BAL",
+            "shap": 0.21055427197440918,
+            "value": 20000.0
+          },
+          {
+            "feature": "MAX_DELAY",
+            "shap": 0.21019365154938455,
+            "value": 3.0
+          },
+          {
+            "feature": "PAY_RATIO_4",
+            "shap": 0.17581923268440675,
+            "value": 0.0
+          }
+        ]
+      },
+      {
+        "account": 3532,
+        "band": 5,
+        "card_values": {
+          "LIMIT_BAL": 160000.0,
+          "N_DELAY_MONTHS": 0.0,
+          "PAY_RATIO_1": 0.037756301344002534,
+          "PAY_RATIO_4": 0.03649183572488867,
+          "PAY_RATIO_MEAN": 0.03924375608438546
+        },
+        "observed_default": 0,
+        "pd_card": 0.1502211048223349,
+        "pd_lightgbm": 0.15927062685982232,
+        "points": {
+          "LIMIT_BAL": 125,
+          "N_DELAY_MONTHS": 149,
+          "PAY_RATIO_1": 119,
+          "PAY_RATIO_4": 118,
+          "PAY_RATIO_MEAN": 114
+        },
+        "reasons": [
+          {
+            "feature": "PAY_RATIO_MEAN",
+            "points_below_best": 25,
+            "text": "Proporci\u00f3n pagada de lo facturado, en promedio (pagos de mayo a septiembre)"
+          },
+          {
+            "feature": "LIMIT_BAL",
+            "points_below_best": 15,
+            "text": "Monto de la l\u00ednea de cr\u00e9dito"
+          },
+          {
+            "feature": "PAY_RATIO_1",
+            "points_below_best": 12,
+            "text": "Proporci\u00f3n pagada en septiembre del estado de cuenta de agosto"
+          }
+        ],
+        "rule": "median",
+        "score": 625,
+        "shap_by_family": {
+          "credit_limit": -0.12083480662654954,
+          "delay_history": -0.3921736699421462,
+          "inactive": -0.016760963833319265,
+          "payment_ratio": -0.05901236598144193,
+          "utilisation": 0.3971123062962941
+        },
+        "top_shap_features": [
+          {
+            "feature": "MONTHS_SINCE_DELAY",
+            "shap": -0.18177536070919945,
+            "value": null
+          },
+          {
+            "feature": "UTIL_1",
+            "shap": 0.18001952624551695,
+            "value": 1.0213625
+          },
+          {
+            "feature": "UTIL_2",
+            "shap": 0.13583959347135172,
+            "value": 1.02631875
+          },
+          {
+            "feature": "N_DELAY_MONTHS",
+            "shap": -0.1293055291993694,
+            "value": 0.0
+          },
+          {
+            "feature": "LIMIT_BAL",
+            "shap": -0.12083480662654954,
+            "value": 160000.0
+          }
+        ]
+      },
+      {
+        "account": 8172,
+        "band": 6,
+        "card_values": {
+          "LIMIT_BAL": 500000.0,
+          "N_DELAY_MONTHS": 0.0,
+          "PAY_RATIO_1": 0.04418219057836731,
+          "PAY_RATIO_4": null,
+          "PAY_RATIO_MEAN": 0.6813940635261225
+        },
+        "observed_default": 1,
+        "pd_card": 0.11111111111111113,
+        "pd_lightgbm": 0.22927714658076273,
+        "points": {
+          "LIMIT_BAL": 140,
+          "N_DELAY_MONTHS": 149,
+          "PAY_RATIO_1": 119,
+          "PAY_RATIO_4": 117,
+          "PAY_RATIO_MEAN": 125
+        },
+        "reasons": [
+          {
+            "feature": "PAY_RATIO_MEAN",
+            "points_below_best": 14,
+            "text": "Proporci\u00f3n pagada de lo facturado, en promedio (pagos de mayo a septiembre)"
+          },
+          {
+            "feature": "PAY_RATIO_1",
+            "points_below_best": 12,
+            "text": "Proporci\u00f3n pagada en septiembre del estado de cuenta de agosto"
+          },
+          {
+            "feature": "PAY_RATIO_4",
+            "points_below_best": 9,
+            "text": "Sin estado de cuenta por pagar en mayo"
+          }
+        ],
+        "rule": "disagreement",
+        "score": 650,
+        "shap_by_family": {
+          "credit_limit": -0.19999046876386792,
+          "delay_history": -0.3372615216729774,
+          "inactive": -0.016642657686189194,
+          "payment_ratio": 0.27984588032581,
+          "utilisation": 0.5336469467828657
+        },
+        "top_shap_features": [
+          {
+            "feature": "UTIL_TREND",
+            "shap": 0.2351592967641268,
+            "value": 0.994462
+          },
+          {
+            "feature": "LIMIT_BAL",
+            "shap": -0.19999046876386792,
+            "value": 500000.0
+          },
+          {
+            "feature": "PAY_RATIO_4",
+            "shap": 0.19981648652392725,
+            "value": null
+          },
+          {
+            "feature": "UTIL_1",
+            "shap": 0.16192397048927115,
+            "value": 1.009288
+          },
+          {
+            "feature": "MONTHS_SINCE_DELAY",
+            "shap": -0.1583635342114546,
+            "value": null
+          }
+        ]
+      }
+    ],
+    "iv": {
+      "INACTIVE": 0.0,
+      "LIMIT_BAL": 0.17510668056170622,
+      "MAX_DELAY": 0.5306011601907542,
+      "MONTHS_SINCE_DELAY": 0.6296507923531496,
+      "N_DELAY_MONTHS": 0.6408481393683179,
+      "PAY_RATIO_1": 0.26559850171932103,
+      "PAY_RATIO_2": 0.21773721920713854,
+      "PAY_RATIO_3": 0.1926676287091322,
+      "PAY_RATIO_4": 0.16548449166120954,
+      "PAY_RATIO_5": 0.15036346644261767,
+      "PAY_RATIO_MEAN": 0.21010435757158388,
+      "UTIL_1": 0.05530466190641964,
+      "UTIL_2": 0.06794156129375128,
+      "UTIL_3": 0.07339668103428315,
+      "UTIL_4": 0.08671740134404292,
+      "UTIL_5": 0.09276100948331106,
+      "UTIL_6": 0.09780356189412626,
+      "UTIL_MAX": 0.059851424114366114,
+      "UTIL_MEAN": 0.08862507608072995,
+      "UTIL_TREND": 0.001632908839606604
+    },
+    "lightgbm": {
+      "base_log_odds": -1.4719955052649387,
+      "families": {
+        "INACTIVE": "inactive",
+        "LIMIT_BAL": "credit_limit",
+        "MAX_DELAY": "delay_history",
+        "MONTHS_SINCE_DELAY": "delay_history",
+        "N_DELAY_MONTHS": "delay_history",
+        "PAY_RATIO_1": "payment_ratio",
+        "PAY_RATIO_2": "payment_ratio",
+        "PAY_RATIO_3": "payment_ratio",
+        "PAY_RATIO_4": "payment_ratio",
+        "PAY_RATIO_5": "payment_ratio",
+        "PAY_RATIO_MEAN": "payment_ratio",
+        "UTIL_1": "utilisation",
+        "UTIL_2": "utilisation",
+        "UTIL_3": "utilisation",
+        "UTIL_4": "utilisation",
+        "UTIL_5": "utilisation",
+        "UTIL_6": "utilisation",
+        "UTIL_MAX": "utilisation",
+        "UTIL_MEAN": "utilisation",
+        "UTIL_TREND": "utilisation"
+      },
+      "mean_abs_shap_by_family": {
+        "credit_limit": 0.1929830549454859,
+        "delay_history": 0.5577690643214764,
+        "inactive": 0.03439358690069365,
+        "payment_ratio": 0.2053437420113212,
+        "utilisation": 0.11411599510137604
+      },
+      "mean_abs_shap_by_feature": {
+        "INACTIVE": 0.03439358690069373,
+        "LIMIT_BAL": 0.19298305494548404,
+        "MAX_DELAY": 0.12968066623635907,
+        "MONTHS_SINCE_DELAY": 0.25924670038258335,
+        "N_DELAY_MONTHS": 0.18426117153230703,
+        "PAY_RATIO_1": 0.04245904631995813,
+        "PAY_RATIO_2": 0.05719428968109053,
+        "PAY_RATIO_3": 0.0769109269895935,
+        "PAY_RATIO_4": 0.09714918921239529,
+        "PAY_RATIO_5": 0.037520627371380615,
+        "PAY_RATIO_MEAN": 0.02730955324931413,
+        "UTIL_1": 0.037876648133739886,
+        "UTIL_2": 0.041589323296624625,
+        "UTIL_3": 0.0009044363968271596,
+        "UTIL_4": 0.005159210763870139,
+        "UTIL_5": 0.0004434363816220952,
+        "UTIL_6": 0.012014461111656412,
+        "UTIL_MAX": 0.015178529470953273,
+        "UTIL_MEAN": 0.005359773239999953,
+        "UTIL_TREND": 0.01228461636060022
+      },
+      "method": "LightGBM TreeSHAP (path-dependent), log-odds of default",
+      "share_by_family": {
+        "credit_limit": 0.1747076805745072,
+        "delay_history": 0.5049486834548509,
+        "inactive": 0.03113653577385497,
+        "payment_ratio": 0.18589781832100216,
+        "utilisation": 0.10330928187578461
+      },
+      "share_by_feature": {
+        "INACTIVE": 0.027083286559741324,
+        "LIMIT_BAL": 0.15196482394679883,
+        "MAX_DELAY": 0.10211725386707608,
+        "MONTHS_SINCE_DELAY": 0.20414424050628124,
+        "N_DELAY_MONTHS": 0.14509676251134085,
+        "PAY_RATIO_1": 0.033434445841807846,
+        "PAY_RATIO_2": 0.04503773745629848,
+        "PAY_RATIO_3": 0.0605636359257571,
+        "PAY_RATIO_4": 0.07650028879170964,
+        "PAY_RATIO_5": 0.029545679720305015,
+        "PAY_RATIO_MEAN": 0.021504952612394452,
+        "UTIL_1": 0.02982602885504441,
+        "UTIL_2": 0.03274958101696253,
+        "UTIL_3": 0.0007121999278835266,
+        "UTIL_4": 0.0040626289995120725,
+        "UTIL_5": 0.0003491847078690061,
+        "UTIL_6": 0.009460807158246575,
+        "UTIL_MAX": 0.011952357990582675,
+        "UTIL_MEAN": 0.004220562251133626,
+        "UTIL_TREND": 0.009673541353254768
+      },
+      "spearman_iv_vs_mean_abs_shap": 0.6481203007518795
+    },
+    "n_accounts": 24000,
+    "rank_correlation_pd_lightgbm_vs_card": 0.8894764728387414,
+    "scorecard": {
+      "best_points_by_feature": {
+        "LIMIT_BAL": 140,
+        "N_DELAY_MONTHS": 149,
+        "PAY_RATIO_1": 131,
+        "PAY_RATIO_4": 126,
+        "PAY_RATIO_MEAN": 139
+      },
+      "best_score": 685,
+      "mean_abs_centred_points_by_feature": {
+        "LIMIT_BAL": 11.44573749420998,
+        "N_DELAY_MONTHS": 34.335891401996136,
+        "PAY_RATIO_1": 3.8937982399517588,
+        "PAY_RATIO_4": 2.502897368663733,
+        "PAY_RATIO_MEAN": 8.314351118338141
+      },
+      "method": "points against the best bin (reason codes) and the training mean",
+      "share_by_feature": {
+        "LIMIT_BAL": 0.18920865007710053,
+        "N_DELAY_MONTHS": 0.567604111543887,
+        "PAY_RATIO_1": 0.06436809415090594,
+        "PAY_RATIO_4": 0.04137521349287935,
+        "PAY_RATIO_MEAN": 0.13744393073522732
+      },
+      "share_first_reason": {
+        "LIMIT_BAL": 0.35279166666666667,
+        "N_DELAY_MONTHS": 0.25745833333333334,
+        "PAY_RATIO_1": 0.043458333333333335,
+        "PAY_RATIO_4": 0.019916666666666666,
+        "PAY_RATIO_MEAN": 0.321
+      },
+      "share_in_top_3": {
+        "LIMIT_BAL": 0.809,
+        "N_DELAY_MONTHS": 0.25745833333333334,
+        "PAY_RATIO_1": 0.7294583333333333,
+        "PAY_RATIO_4": 0.23916666666666667,
+        "PAY_RATIO_MEAN": 0.8442916666666667
+      },
+      "share_without_reasons": 0.005375,
+      "spearman_iv_vs_mean_abs_points": 0.6
+    }
+  },
+  "provenance": {
+    "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
+    "git_sha": "4023780816ccceeeca3e3328302d50574e59f8c7",
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.5.4",
+      "optbinning": "1.0.0",
+      "pandas": "3.1.1",
+      "python": "3.13.14",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "seed": 20261004,
+    "uncommitted_code_changes": false
+  }
+}

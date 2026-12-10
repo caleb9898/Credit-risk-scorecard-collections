@@ -611,3 +611,49 @@ Limitaciones:
 - `LIMIT_BAL` no tiene fecha (ADR-009) y entra también en la EAD.
 - En las cuentas con saldo a favor, la fórmula de ADR-004 da un crédito no usado algo mayor que el límite;
   su efecto en el total es insignificante.
+
+## ADR-016 — Interpretabilidad: SHAP de árbol, familias y códigos de razón — *Aceptada*
+Contexto: la Fase 9 explica los dos modelos finales según el reparto de ADR-013: SHAP para LightGBM, y
+puntos y códigos de razón para el scorecard logístico. Las cifras están en
+`reports/metrics/interpretability.json` y el análisis en `notebooks/06_shap_interpretability.ipynb`.
+
+Decisiones:
+- **SHAP de LightGBM: el TreeSHAP exacto de la propia librería** (`pred_contrib=True`), en log-odds de
+  default. Sigue las ramas del árbol, ponderadas por las cuentas de train que pasaron por cada una, así
+  que no requiere elegir una muestra de referencia y es determinista. Alternativa descartada: el SHAP
+  "intervencional" con una muestra de referencia, que agrega una elección arbitraria y es más lento.
+- **SHAP también sumado por familia de variables** (historial de mora, razón de pago, línea de crédito,
+  utilización, inactividad). Con variables correlacionadas, SHAP reparte el efecto entre ellas de forma
+  algo arbitraria; la suma por familia es exacta y las conclusiones se sacan sobre ella.
+- **Códigos de razón: puntos que faltan frente al mejor tramo de cada variable**, hasta 3 razones, solo
+  variables donde el cliente pierde puntos; los empates siguen el orden del scorecard. Responden "¿por qué
+  no tiene el puntaje más alto?" y no dependen de la población. Los textos están en
+  `config/reason_codes.yaml`; nombran el factor (por ejemplo, "Proporción pagada…") y no lo juzgan, y
+  tienen un texto propio cuando no hubo estado de cuenta que pagar.
+- **Puntos frente a la media de train**, para enlazar los dos modelos: divididos entre −factor son
+  exactamente el SHAP de la regresión logística, coeficiente × (WoE − WoE medio).
+- **Datos: las 24,000 cuentas de train con los modelos finales** (LightGBM congelado y scorecard
+  publicado). Las explicaciones describen el modelo; el test no se usa.
+- **Concordancia con el IV:** correlación de Spearman entre el IV y la importancia media, solo
+  descriptiva (20 y 5 variables, sin p-valor).
+- **Ejemplos elegidos por regla:** la PD de LightGBM más cercana al percentil 95, la más cercana a la
+  mediana, y la cuenta con mayor desacuerdo entre el orden de LightGBM y el del scorecard.
+
+Resultados (train):
+- Comprobación de aditividad: en las 24,000 cuentas, base + Σ SHAP reproduce el log-odds de LightGBM, y
+  los puntos centrados reproducen el SHAP lineal de la logística, con errores máximos del orden de 1e-15.
+  Los puntos que faltan suman exactamente la diferencia con el puntaje máximo (685).
+- LightGBM: el historial de mora concentra el 50% del |SHAP| medio; la razón de pago, el 19%; la línea
+  de crédito, el 17%; la utilización, el 10%. La variable con más peso es `MONTHS_SINCE_DELAY`.
+- Spearman entre IV e importancia: 0.65 en LightGBM y 0.60 en el scorecard. `LIMIT_BAL` sube en SHAP y
+  `PAY_RATIO_1` y `PAY_RATIO_MEAN` bajan.
+- Scorecard: `N_DELAY_MONTHS` es la variable que más mueve el puntaje (57% de los puntos centrados), pero
+  es la primera razón solo del 26% de las cuentas, porque la mayoría no tuvo atrasos. `LIMIT_BAL` es la
+  primera razón más frecuente (35%): solo el 7.5% de las cuentas está en su mejor tramo.
+- La correlación de Spearman entre la PD de LightGBM y el riesgo del scorecard es 0.89. La diferencia
+  principal es la utilización, que LightGBM usa y el scorecard no.
+
+Limitaciones: SHAP no es causal; las explicaciones son con las cuentas con que se ajustaron los
+modelos; el SHAP que sigue las ramas puede atribuir efecto a variables correlacionadas que el modelo
+casi no usa; los códigos de razón son ilustrativos y no se afirma que cumplan ninguna norma de
+notificación al cliente.
