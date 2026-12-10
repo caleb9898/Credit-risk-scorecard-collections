@@ -1,17 +1,18 @@
 # Reason codes of the scorecard (ADR-016): the text shown for each feature, in Spanish because it
-# is reader-facing. ``missing`` is used when the value is missing (no statement to pay that month).
+# is reader-facing. Texts name the factor, not a judgement: the best bin of a payment ratio is
+# paying more than the statement, so a client who paid it in full also loses some points. ``missing`` is used when the value is missing (no statement to pay that month).
 # Month of each feature: PAY_RATIO_k = payment of month k / statement of month k+1, with
 # 1 = September 2005 and 6 = April 2005.
 N_DELAY_MONTHS:
   text: "Meses con atraso en el pago entre abril y agosto"
 LIMIT_BAL:
-  text: "Línea de crédito baja"
+  text: "Monto de la línea de crédito"
 PAY_RATIO_1:
-  text: "Pago de septiembre bajo frente al estado de cuenta de agosto"
+  text: "Proporción pagada en septiembre del estado de cuenta de agosto"
   missing: "Sin estado de cuenta por pagar en agosto"
 PAY_RATIO_4:
-  text: "Pago de junio bajo frente al estado de cuenta de mayo"
+  text: "Proporción pagada en junio del estado de cuenta de mayo"
   missing: "Sin estado de cuenta por pagar en mayo"
 PAY_RATIO_MEAN:
-  text: "Pagos bajos frente a lo facturado (pagos de mayo a septiembre)"
+  text: "Proporción pagada de lo facturado, en promedio (pagos de mayo a septiembre)"
   missing: "Sin estados de cuenta por pagar entre abril y agosto"
