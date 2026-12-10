@@ -125,14 +125,27 @@ class GbmModel(BaseEstimator):
             out[name] = pd.Categorical(values.where(values.isin(categories)), categories=categories)
         return out
 
-    def predict_pd(self, X: pd.DataFrame) -> pd.Series:
-        """Predicted probability of default for every row of ``X``."""
+    def _model_input(self, X: pd.DataFrame) -> pd.DataFrame:
         check_is_fitted(self, "booster_")
         prepared = self._prepare(X)
         # LightGBM reads columns by position, so check they are in the order it was fitted on.
         if list(prepared.columns) != self.booster_.feature_name():
             raise ValueError("Feature order does not match the order the model was fitted on")
-        return pd.Series(self.booster_.predict(prepared), index=X.index, name="pd")
+        return prepared
+
+    def predict_pd(self, X: pd.DataFrame) -> pd.Series:
+        """Predicted probability of default for every row of ``X``."""
+        return pd.Series(self.booster_.predict(self._model_input(X)), index=X.index, name="pd")
+
+    def contributions(self, X: pd.DataFrame) -> pd.DataFrame:
+        """SHAP value of every feature for every row of ``X``, in log-odds of default.
+
+        LightGBM's exact TreeSHAP (path-dependent: it weights each branch by the training rows
+        that went through it). Column ``base`` is the same for all rows, and ``base`` plus the
+        row's SHAP values equals the log-odds of its PD.
+        """
+        values = self.booster_.predict(self._model_input(X), pred_contrib=True)
+        return pd.DataFrame(values, index=X.index, columns=[*self.specs, "base"])
 
     def feature_importance(self) -> pd.Series:
         """Total gain of the splits on each feature, as a share of the total (sums to 1)."""
