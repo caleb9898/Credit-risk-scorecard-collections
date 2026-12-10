@@ -3,6 +3,7 @@
     "consistency_checks": {
       "card_vs_logistic_max_abs_error_log_odds": 4.996003610813204e-16,
       "centred_points_sum_max_abs_error": 1.3322676295501878e-15,
+      "gap_by_family_max_abs_error_log_odds": 5.3013149425851225e-15,
       "lightgbm_max_abs_error_log_odds": 5.329070518200751e-15,
       "lightgbm_max_abs_error_pd": 1.1102230246251565e-15,
       "shortfall_equals_gap_to_best_score": true
@@ -256,6 +257,32 @@
     },
     "lightgbm": {
       "base_log_odds": -1.4719955052649387,
+      "delay_history_shap_by_months_since_delay": {
+        "1": {
+          "mean_shap": 1.5030160473737584,
+          "n": 3575
+        },
+        "2": {
+          "mean_shap": 0.5519625225036499,
+          "n": 1028
+        },
+        "3": {
+          "mean_shap": 0.5343049999087405,
+          "n": 695
+        },
+        "4": {
+          "mean_shap": 0.40729848424675164,
+          "n": 409
+        },
+        "5": {
+          "mean_shap": 0.15011701392418147,
+          "n": 472
+        },
+        "6": {
+          "mean_shap": -0.3836471250577851,
+          "n": 17821
+        }
+      },
       "families": {
         "INACTIVE": "inactive",
         "LIMIT_BAL": "credit_limit",
@@ -307,6 +334,7 @@
         "UTIL_MEAN": 0.005359773239999953,
         "UTIL_TREND": 0.01228461636060022
       },
+      "mean_pd": 0.22120830396752372,
       "method": "LightGBM TreeSHAP (path-dependent), log-odds of default",
       "share_by_family": {
         "credit_limit": 0.1747076805745072,
@@ -337,7 +365,27 @@
         "UTIL_MEAN": 0.004220562251133626,
         "UTIL_TREND": 0.009673541353254768
       },
-      "spearman_iv_vs_mean_abs_shap": 0.6481203007518795
+      "share_credit_limit_and_utilisation_together": 0.24517756423222475,
+      "spearman_iv_vs_mean_abs_shap": 0.6481203007518795,
+      "spearman_iv_vs_mean_abs_shap_without_inactive": 0.6824561403508772
+    },
+    "model_gap": {
+      "mean_abs_gap_by_family": {
+        "credit_limit": 0.05873963781053654,
+        "delay_history": 0.13648766030764048,
+        "inactive": 0.03439358690069373,
+        "payment_ratio": 0.18518849985295924,
+        "utilisation": 0.1141159951013755
+      },
+      "mean_abs_gap_log_odds": 0.28680454502328556,
+      "method": "LightGBM minus logistic log-odds, centred on train, split by family",
+      "share_by_family": {
+        "credit_limit": 0.11105467809752707,
+        "delay_history": 0.25804709979043683,
+        "inactive": 0.06502540472237511,
+        "payment_ratio": 0.35012216631075743,
+        "utilisation": 0.21575065107890345
+      }
     },
     "n_accounts": 24000,
     "rank_correlation_pd_lightgbm_vs_card": 0.8894764728387414,
@@ -372,6 +420,14 @@
         "PAY_RATIO_4": 0.019916666666666666,
         "PAY_RATIO_MEAN": 0.321
       },
+      "share_first_reason_against_training_mean": {
+        "LIMIT_BAL": 0.2720416666666667,
+        "N_DELAY_MONTHS": 0.25745833333333334,
+        "PAY_RATIO_1": 0.06004166666666667,
+        "PAY_RATIO_4": 0.08854166666666667,
+        "PAY_RATIO_MEAN": 0.19841666666666666
+      },
+      "share_first_reason_changes_with_mean_reference": 0.215125,
       "share_in_top_3": {
         "LIMIT_BAL": 0.809,
         "N_DELAY_MONTHS": 0.25745833333333334,
@@ -385,7 +441,7 @@
   },
   "provenance": {
     "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
-    "git_sha": "4023780816ccceeeca3e3328302d50574e59f8c7",
+    "git_sha": "22e5e21afb246782aa7b3ba744c3394501ebcd6f",
     "library_versions": {
       "joblib": "1.6.0",
       "lightgbm": "4.7.0",
