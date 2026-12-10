@@ -674,3 +674,72 @@ Limitaciones: SHAP no es causal; las explicaciones son con las cuentas con que s
 el reparto entre variables (y entre familias relacionadas) depende de cómo cortaron los árboles, de modo
 que dos modelos con casi las mismas predicciones podrían repartir distinto; los códigos de razón son
 ilustrativos y no se afirma que cumplan ninguna norma de notificación al cliente.
+
+## ADR-017 — Roll rates y priorización de cobranza: tramos, tramo actual y simulación — *Aceptada*
+Contexto: la Fase 10 describe cómo se mueven las cuentas entre tramos de mora y a quién contactar primero
+con capacidad limitada. ADR-008 dejó dos tareas para esta fase: declarar que las transiciones hacia
+septiembre no se leen como las otras, y mostrar cómo cambian los resultados con otro mapeo de los códigos
+−2 y 0. Las cifras están en `reports/metrics/collections.json` y el análisis en
+`notebooks/08_rollrate_collections_strategy.ipynb`.
+
+Decisiones:
+- **Cuentas: las 24,000 de train, con la PD fuera de fold** (primera repetición), como en ADR-015. Cada
+  cuenta la puntúa un modelo que no la vio. PD principal: LightGBM (ADR-013); la logística, como
+  comparación. El test no se usa.
+- **Mapeo de códigos a tramos (SUPUESTO), en `config/assumptions.yaml`:** −2 "sin saldo", −1 "pagó
+  total" y 0 "revolvente" quedan como estados propios; los códigos 1 y 2 forman "atraso 1–2", porque el
+  código 1 casi no aparece antes de septiembre (como máximo 20 cuentas por mes en train, frente a más de
+  2,000 con código 2); y 3 a 8 forman "atraso 3+", porque cada código suelto tiene pocas cuentas. Los
+  códigos de atraso se leen como grados, no como meses exactos. Sensibilidad: juntar −2, −1 y 0 en un
+  solo estado "al día".
+- **Tramo actual: el estado de agosto (`PAY_2`).** Es el último que el modelo de PD también puede usar,
+  así que la comparación entre tramo y PD es con la misma información. El de septiembre (`PAY_1`), que dio
+  la alarma de fuga de ADR-009, solo aparece como sensibilidad. Las cuatro transiciones de abril a agosto
+  se juntan; la de agosto a septiembre se muestra aparte.
+- **Incertidumbre: bootstrap que remuestrea cuentas**, no cuentas-mes, porque los meses de una cuenta no
+  son independientes. Las comparaciones entre reglas son pareadas (mismas cuentas remuestreadas).
+- **Reglas de prioridad comparadas:** PD sola; tramo solo (gravedad 0, 1, 2, con las cuentas del mismo
+  tramo empatadas); tramo y luego PD; y azar. Los empates se toman en orden aleatorio y se informa la
+  captura esperada, para no favorecer ni castigar una regla gruesa con un desempate arbitrario.
+- **Matriz de segmentación:** las 7 bandas del scorecard publicado (ADR-014) aplicadas a la PD fuera de
+  fold de LightGBM pasada a la escala de puntos, cruzadas con el tramo de agosto. La regla de tratamiento
+  (atraso 3+ → gestión intensiva; atraso 1–2 → llamada; sin atraso, por banda: 1–2 llamada, 3–4
+  recordatorio, 5–7 sin acción) es un SUPUESTO ilustrativo, fijado antes de ver sus resultados, y usa solo
+  información anterior a octubre.
+- **Simulación (SIMULACIÓN):** el efecto del contacto es un SUPUESTO, `u`, la proporción de las cuentas
+  contactadas que caerían en default y que el contacto mantiene fuera (0%, 5%, 10% y 20%), igual para
+  todas. La pérdida evitada usa la EAD y la LGD de referencia de ADR-015 (CCF 50%, LGD 55%) y sus grillas.
+  **No se supone un costo por contacto:** se informa el costo de equilibrio, con el que la pérdida evitada
+  paga exactamente los contactos. Alternativa descartada: una grilla de costos en NT$ sin ninguna base en
+  estos datos.
+
+Resultados (train; las cifras simuladas dependen de los supuestos):
+- De abril a agosto, el 29.9% de las cuentas-mes en atraso 1–2 pasa a un estado sin atraso al mes
+  siguiente (intervalo de 28.9% a 31.0%) y el 6.1% empeora a 3+. En 3+ la cura es de 9.4%. La entrada en
+  mora es de 1.5% desde "sin saldo", 4.1% desde "pagó total" y 6.2% desde "revolvente".
+- De agosto a septiembre, el 32.1% de las cuentas "sin saldo" aparece con atraso (entre 1% y 2% en los
+  meses anteriores) y la cura de atraso 1–2 cae a 10.2%: es la anomalía de septiembre de ADR-008, no un
+  cambio de comportamiento que se pueda afirmar.
+- Tasa de default de octubre por tramo de agosto: 55.5% en atraso 1–2 y 57.7% en 3+ (intervalos que se
+  solapan); entre 15.8% y 18.2% en los estados sin atraso, que aportan el 62% de los defaults. "Sin saldo"
+  (18.2%) tiene más default que "revolvente" (15.8%), con intervalos que no se solapan; el mapeo
+  alternativo lo esconde. La cura de los tramos de atraso no depende del mapeo, por construcción.
+- AUC: PD de LightGBM 0.744, tramo de agosto 0.646 (diferencia de 0.099, de 0.092 a 0.105). Dentro de
+  las cuentas sin atraso, la PD tiene un AUC de 0.665; dentro de 3+ no ordena (0.489, 390 cuentas). "Tramo
+  y luego PD" queda 0.0006 por debajo de la PD sola.
+- Captura de los defaults de octubre con 5%, 10%, 20% y 30% de capacidad: PD 15.4%, 28.2%, 46.7% y 58.1%;
+  tramo 12.7%, 25.3%, 41.3% y 48.6%. La ventaja de la PD crece cuando se acaban las cuentas en atraso
+  (14.9% de las cuentas en agosto): con 30%, 9.4 puntos más (de 8.6 a 10.4). "Tramo y luego PD" captura
+  lo mismo que la PD sola salvo con 5% (0.4 puntos menos).
+- Con la regla de tratamiento ilustrativa, la gestión intensiva y las llamadas cubren el 21.7% de las
+  cuentas y el 49.1% de los defaults; el grupo sin acción, el 56.2% de las cuentas y el 29.1% de los
+  defaults.
+- SIMULACIÓN: priorizando por la PD, el costo de equilibrio por contacto va de NT$ 885 a NT$ 5,547 según
+  `u` y la capacidad; con capacidad 10% y `u` = 10%, de NT$ 1,383 a NT$ 4,891 al recorrer las grillas de
+  CCF y LGD.
+
+Limitaciones: el significado de los códigos es un supuesto; las transiciones hacia septiembre no son
+comparables y ese estado es sospechoso de fuga; las transiciones observadas ya incluyen la cobranza del
+banco y no hay datos de tratamiento, así que el efecto de un contacto no se puede estimar; el mismo efecto
+para todas las cuentas, sin selección ni saturación; un solo mes de resultado y una definición de default
+que la fuente no da; la PD fuera de fold usa hiperparámetros elegidos con estos mismos folds (ADR-015).
