@@ -84,3 +84,10 @@ def test_default_rates_known_answer_and_interval():
     assert out.loc["late_1_2", "rate"] == pytest.approx(0.50)
     assert out.loc["current", "lower"] < 0.10 < out.loc["current", "upper"]
     assert out.loc["late_3_plus", "n"] == 0 and np.isnan(out.loc["late_3_plus", "rate"])
+
+
+def test_interval_ignores_nan_draws():
+    draws = np.array([[0.1, np.nan], [0.2, np.nan], [0.3, np.nan], [np.nan, np.nan]])
+    lower, upper = rr.interval(draws, alpha=0.0)
+    assert lower[0] == pytest.approx(0.1) and upper[0] == pytest.approx(0.3)
+    assert np.isnan(lower[1]) and np.isnan(upper[1])

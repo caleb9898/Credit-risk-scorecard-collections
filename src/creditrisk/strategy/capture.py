@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from creditrisk.validation.metrics import auc
+from creditrisk.validation.metrics import auc, bootstrap_ci
 
 
 def severity(bucket: pd.Series, late_states: list[str]) -> pd.Series:
@@ -73,18 +73,28 @@ def bootstrap_capture(
     return draws
 
 
-def auc_by_group(y: pd.Series, score: pd.Series, group: pd.Series) -> pd.DataFrame:
-    """AUC of ``score`` within every group (None where the group has only one class)."""
+def auc_by_group(
+    y: pd.Series, score: pd.Series, group: pd.Series, n_boot: int = 1000, seed: int = 0
+) -> pd.DataFrame:
+    """AUC of ``score`` within every group, with a 95% bootstrap interval.
+
+    The bootstrap is stratified by class within the group (``bootstrap_ci``). The AUC and its
+    interval are None where the group has only one class.
+    """
     rows = []
     for name, rows_y in y.groupby(group, sort=False):
         s = score.loc[rows_y.index]
-        both = rows_y.nunique() == 2
+        value = lower = upper = None
+        if rows_y.nunique() == 2:
+            value, lower, upper = bootstrap_ci(auc, rows_y, s, n_boot=n_boot, seed=seed)
         rows.append(
             {
                 "group": name,
                 "n": int(len(rows_y)),
                 "defaults": int(rows_y.sum()),
-                "auc": auc(rows_y, s) if both else None,
+                "auc": value,
+                "lower": lower,
+                "upper": upper,
             }
         )
     return pd.DataFrame(rows, dtype=object)

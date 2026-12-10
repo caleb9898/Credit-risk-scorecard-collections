@@ -51,9 +51,10 @@ def test_auc_by_group_skips_groups_with_one_class():
     y = pd.Series([0, 1, 0, 1, 0, 0])
     score = pd.Series([0.1, 0.9, 0.8, 0.2, 0.3, 0.4])
     group = pd.Series(["a", "a", "b", "b", "c", "c"])
-    out = cap.auc_by_group(y, score, group).set_index("group")
+    out = cap.auc_by_group(y, score, group, n_boot=20).set_index("group")
     assert out.loc["a", "auc"] == 1.0 and out.loc["b", "auc"] == 0.0
-    assert out.loc["c", "auc"] is None and out.loc["c", "defaults"] == 0
+    assert out.loc["c", "auc"] is None and out.loc["c", "lower"] is None
+    assert out.loc["c", "defaults"] == 0
 
 
 def test_treatment_rule_uses_bucket_then_band():
@@ -66,3 +67,27 @@ def test_treatment_rule_uses_bucket_then_band():
     band = pd.Series([3, 3, 1, 2, 3])
     out = cap.assign_treatment(bucket, band, rule, LATE)
     assert out.tolist() == ["intensive", "call", "call", "reminder", "none"]
+
+
+def test_expected_capture_ignores_row_order_and_counts_duplicates():
+    rng = np.random.default_rng(4)
+    y = rng.integers(0, 2, 50).astype(float)
+    priority = rng.integers(0, 5, 50).astype(float)  # many ties
+    order = rng.permutation(50)
+    n = [5, 17, 40]
+    assert cap.expected_captured(y[order], priority[order], n) == pytest.approx(
+        cap.expected_captured(y, priority, n)
+    )
+    # A bootstrap resample repeats rows: two copies count twice.
+    doubled = cap.expected_captured(np.tile(y, 2), np.tile(priority, 2), [2 * k for k in n])
+    assert doubled == pytest.approx(2 * cap.expected_captured(y, priority, n))
+
+
+def test_auc_by_group_gives_an_interval_around_the_auc():
+    rng = np.random.default_rng(5)
+    y = pd.Series(rng.integers(0, 2, 400))
+    score = pd.Series(y + rng.normal(0, 1, 400))
+    group = pd.Series(np.repeat(["a", "b"], 200))
+    out = cap.auc_by_group(y, score, group, n_boot=200, seed=1)
+    for row in out.itertuples():
+        assert row.lower < row.auc < row.upper

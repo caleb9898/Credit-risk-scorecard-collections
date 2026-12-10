@@ -34,3 +34,21 @@ def test_inputs_outside_range_are_rejected(name, value):
     kwargs = {"capacity": 0.3, "uplift": 0.1, "lgd": 0.5, name: value}
     with pytest.raises(ValueError):
         sim.simulate(Y, PRIORITY, EAD, **kwargs)
+
+
+def test_ties_at_the_cut_off_are_shared_in_expectation():
+    # All four accounts tie; two contacts take half of each in expectation.
+    y = np.array([1, 0, 1, 0])
+    ead = np.array([100.0, 50, 300, 50])
+    out = sim.simulate(y, np.zeros(4), ead, capacity=0.5, uplift=1.0, lgd=1.0)
+    assert out["captured_defaults"] == pytest.approx(1.0)
+    assert out["avoided_loss"] == pytest.approx(200.0)
+
+
+def test_incremental_break_even_known_answer():
+    rows = [
+        {"contacted": 10, "avoided_loss": 100.0},
+        {"contacted": 30, "avoided_loss": 160.0},
+    ]
+    # First step: 100 / 10; second: (160 - 100) / (30 - 10).
+    assert sim.incremental_break_even(rows) == pytest.approx([10.0, 3.0])

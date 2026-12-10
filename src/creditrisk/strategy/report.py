@@ -12,7 +12,8 @@ The report keeps two parts apart:
 The current bucket is the August status (``PAY_2``), the latest status the PD model can use. The
 September status (``PAY_1``) appears only as a sensitivity: its information value raised the leakage
 alarm of ADR-009, and the transitions into September are not comparable with the earlier ones
-(ADR-008).
+(ADR-008). The comparison is not on equal information: the PD also uses the September bill and the
+September payment (``UTIL_1``, ``PAY_RATIO_1``), which the August bucket does not have.
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ from creditrisk.strategy.rollrates import (
     rates,
     to_bucket,
 )
-from creditrisk.strategy.simulation import simulate
+from creditrisk.strategy.simulation import incremental_break_even, simulate
 from creditrisk.validation.metrics import auc, bootstrap_ci, paired_bootstrap_diff
 
 MAPPINGS = ("main", "current_merged")
@@ -179,10 +180,11 @@ def collections_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 100
             "pd_lightgbm_minus_bucket_sep": _paired(auc, y, pd_main, sev_sep, n_boot, seed),
         },
         "auc_within_aug_bucket": {
-            model: records(auc_by_group(y, pds[model], bucket_aug)) for model in pds
+            model: records(auc_by_group(y, pds[model], bucket_aug, n_boot, seed)) for model in pds
         },
         "auc_within_aug_current": {
-            model: auc(y[sev_aug == 0], pds[model][sev_aug == 0]) for model in pds
+            model: _with_interval(auc, y[sev_aug == 0], pds[model][sev_aug == 0], n_boot, seed)
+            for model in pds
         },
     }
 
@@ -190,6 +192,7 @@ def collections_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 100
     counts = n_contacts(capacities, len(y))
     capture = _capture(y, priorities, capacities, n_boot, seed)
     capture["share_late_in_aug"] = float(1 - is_current.mean())
+    capture["share_of_defaults_current_in_aug"] = float(y[sev_aug == 0].sum() / y.sum())
     capture["share_of_contacts_current_in_aug"] = {
         name: (expected_captured(is_current, priorities[name], counts) / counts).tolist()
         for name in ("pd_lightgbm", "bucket_aug_then_pd")
@@ -232,9 +235,18 @@ def collections_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 100
         {"rule": rule, "capacity": c, "uplift": u, **simulate(y, priorities[rule], ead, c, u, lgd)}
         for rule in ("pd_lightgbm", "bucket_aug_then_pd", "bucket_aug")
         for c in capacities
-        for u in col["cure_uplift_grid"]
+        for u in col["contact_effect_grid"]
     ]
-    reference_capacity, reference_uplift = 0.10, 0.10
+    incremental = []
+    for rule in ("pd_lightgbm", "bucket_aug_then_pd", "bucket_aug"):
+        for u in col["contact_effect_grid"]:
+            rows = [r for r in grid if r["rule"] == rule and r["uplift"] == u]
+            for row, value in zip(rows, incremental_break_even(rows), strict=True):
+                incremental.append(
+                    {"rule": rule, "capacity": row["capacity"], "uplift": u, "break_even": value}
+                )
+    reference = col["simulation_reference"]
+    reference_capacity, reference_uplift = reference["capacity"], reference["contact_effect"]
     sensitivity = [
         {
             "ccf": c,
@@ -258,7 +270,8 @@ def collections_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 100
             "late_states": late,
             "current_bucket": "August status (PAY_2); September (PAY_1) only as a sensitivity",
             "capacity_grid": capacities,
-            "cure_uplift_grid": col["cure_uplift_grid"],
+            "contact_effect_grid": col["contact_effect_grid"],
+            "prevented_default_saves": "its whole EAD x LGD (no later default)",
             "uplift_meaning": "share of contacted October defaulters kept out of default",
             "treatment_rule": col["treatment_rule"],
             "ccf_reference": ccf,
@@ -291,6 +304,7 @@ def collections_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int = 100
         },
         "SIMULATION": {
             "grid": grid,
+            "incremental_break_even": incremental,
             "reference": {
                 "rule": "pd_lightgbm",
                 "capacity": reference_capacity,

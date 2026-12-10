@@ -73,3 +73,16 @@ def test_simulation_is_zero_without_uplift_and_break_even_divides_by_contacts(ou
         if row["uplift"] == 0:
             assert row["avoided_loss"] == 0
         assert row["break_even_cost"] == pytest.approx(row["avoided_loss"] / row["contacted"])
+
+
+def test_incremental_break_even_starts_at_the_average(out):
+    grid, steps = out["SIMULATION"]["grid"], out["SIMULATION"]["incremental_break_even"]
+    first = min(r["capacity"] for r in grid)
+    for step in steps:
+        if step["capacity"] == first:
+            row = [
+                r
+                for r in grid
+                if (r["rule"], r["capacity"], r["uplift"]) == (step["rule"], first, step["uplift"])
+            ][0]
+            assert step["break_even"] == pytest.approx(row["break_even_cost"])

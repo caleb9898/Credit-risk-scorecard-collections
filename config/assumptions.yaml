@@ -28,8 +28,11 @@ collections:
   late_states: [late_1_2, late_3_plus]
   # Treatment effects are not observable here. Keep them as explicit scenario inputs.
   # ASSUMPTION: share of the contacted accounts that would default in October and that the contact
-  # keeps out of default. The same for every account; no effect on the others.
-  cure_uplift_grid: [0.0, 0.05, 0.10, 0.20]
+  # keeps out of default for good. The same for every account; no effect on the others. This key
+  # was "cure_uplift_grid" (an absolute rise in the cure probability) before Phase 10 fixed its
+  # meaning; the values were kept (ADR-017).
+  contact_effect_grid: [0.0, 0.05, 0.10, 0.20]
+  simulation_reference: {capacity: 0.10, contact_effect: 0.10}   # the case shown on its own
   contact_cost_per_account: null              # not assumed: Phase 10 reports the break-even cost
   capacity_grid_pct: [0.05, 0.10, 0.20, 0.30] # share of accounts that can be worked per cycle
   # ASSUMPTION, illustrative: action by August bucket and risk band (1 = highest risk). It uses
