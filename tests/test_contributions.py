@@ -1,5 +1,7 @@
 """Known-answer and edge-case tests for the additive explanations of Phase 9."""
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -33,8 +35,9 @@ def stump():
 
 
 def test_stump_contribution_is_output_minus_training_mean(stump):
-    # With a single split, path-dependent TreeSHAP gives f(x) minus the average of f over the
-    # training rows (each leaf weighted by how many training rows fell in it).
+    # With one feature every SHAP variant gives f(x) minus the average of f over the training rows
+    # (each leaf weighted by the training rows that fell in it). This checks the base value and
+    # the additivity against a hand computation, not what is specific to path-dependent TreeSHAP.
     model, X = stump
     contrib = model.contributions(X)
     raw = np.log(model.predict_pd(X) / (1 - model.predict_pd(X)))
@@ -49,10 +52,11 @@ def test_frozen_model_contributions_add_up_to_its_output():
     assert list(contrib.columns) == [*model.specs, "base"]
     pd_hat = model.predict_pd(X)
     assert np.allclose(contrib.sum(axis=1), np.log(pd_hat / (1 - pd_hat)), atol=1e-9)
-    # The shap library gives the same numbers (it calls LightGBM's own routine, so this only
-    # checks that both are called the same way; the stump test above is the independent one).
+    # The shap library gives the same numbers. It calls LightGBM's own routine, so this only checks
+    # that both are called the same way.
     explainer = shap.TreeExplainer(model.booster_)
-    with pytest.warns(UserWarning):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)  # a notice about the output format
         values = explainer.shap_values(model._prepare(X))
     assert np.allclose(values, contrib[list(model.specs)].to_numpy(), atol=1e-12)
 
@@ -134,9 +138,9 @@ def test_rank_correlation_known_answers():
 
 
 def test_pick_examples_follows_the_declared_rules():
-    pd_hat = pd.Series([0.1, 0.2, 0.3, 0.4, 0.5, 0.9], index=list("abcdef"))
+    pd_hat = pd.Series([0.1, 0.2, 0.25, 0.25, 0.5, 0.9], index=list("abcdef"))  # median 0.25
     risk_card = pd.Series([1, 2, 3, 4, 5, 0], index=list("abcdef"))  # f: riskiest for LightGBM only
     picked = ct.pick_examples(pd_hat, risk_card)
     assert picked["high_risk"] == "f"  # closest to the 95th percentile (0.8)
-    assert picked["median"] in ("c", "d")
+    assert picked["median"] == "c"  # c and d tie: the first one
     assert picked["disagreement"] == "f"

@@ -72,21 +72,28 @@ def points_shortfall(table: pd.DataFrame, X: pd.DataFrame) -> pd.DataFrame:
     return best[points.columns] - points
 
 
-def reason_codes(table: pd.DataFrame, X: pd.DataFrame, n: int = 3) -> pd.DataFrame:
-    """The ``n`` features where the client loses most points, largest first.
+def top_reasons(loss: pd.DataFrame, n: int = 3) -> pd.DataFrame:
+    """For every row, the ``n`` columns with the largest positive ``loss``, largest first.
 
-    Only features where the client is below the best bin count; the rest of the row is None. Ties
-    keep the order of the features in the card.
+    Columns with a loss of zero or less are not reasons; the rest of the row is None. Ties keep the
+    order of the columns.
     """
-    shortfall = points_shortfall(table, X)
-    values = shortfall.to_numpy()
+    values = loss.to_numpy()
     order = np.argsort(-values, axis=1, kind="stable")[:, :n]
-    names = np.array(shortfall.columns, dtype=object)[order]
+    names = np.array(loss.columns, dtype=object)[order]
     names[np.take_along_axis(values, order, axis=1) <= 0] = None
-    out = np.full((len(X), n), None, dtype=object)  # more reasons asked than features: None
+    out = np.full((len(loss), n), None, dtype=object)  # more reasons asked than columns: None
     out[:, : names.shape[1]] = names
     columns = [f"reason_{k}" for k in range(1, n + 1)]
-    return pd.DataFrame(out, index=X.index, columns=columns, dtype=object)
+    return pd.DataFrame(out, index=loss.index, columns=columns, dtype=object)
+
+
+def reason_codes(table: pd.DataFrame, X: pd.DataFrame, n: int = 3) -> pd.DataFrame:
+    """The ``n`` features where the client loses most points against the best bin, largest first.
+
+    Only features where the client is below the best bin count. Ties keep the order of the card.
+    """
+    return top_reasons(points_shortfall(table, X), n)
 
 
 def reason_text(name: str, value, texts: dict[str, dict]) -> str:

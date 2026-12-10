@@ -33,6 +33,15 @@ def test_contributions_add_up_to_both_models(result):
     assert checks["card_vs_logistic_max_abs_error_log_odds"] < 1e-9
     assert checks["centred_points_sum_max_abs_error"] < 1e-9
     assert checks["shortfall_equals_gap_to_best_score"] is True
+    assert checks["gap_by_family_max_abs_error_log_odds"] < 1e-9
+
+
+def test_delay_recency_and_gap_breakdown(result):
+    report = result[0]
+    by_recency = report["lightgbm"]["delay_history_shap_by_months_since_delay"]
+    assert sum(v["n"] for v in by_recency.values()) == report["n_accounts"]
+    assert sum(report["model_gap"]["share_by_family"].values()) == pytest.approx(1)
+    assert 0 <= report["scorecard"]["share_first_reason_changes_with_mean_reference"] <= 1
 
 
 def test_importance_shares_sum_to_one(result):
