@@ -691,10 +691,14 @@ Decisiones:
   código 1 casi no aparece antes de septiembre (como máximo 20 cuentas por mes en train, frente a más de
   2,000 con código 2); y 3 a 8 forman "atraso 3+", porque cada código suelto tiene pocas cuentas. Los
   códigos de atraso se leen como grados, no como meses exactos. Sensibilidad: juntar −2, −1 y 0 en un
-  solo estado "al día".
-- **Tramo actual: el estado de agosto (`PAY_2`).** Es el último que el modelo de PD también puede usar,
-  así que la comparación entre tramo y PD es con la misma información. El de septiembre (`PAY_1`), que dio
-  la alarma de fuga de ADR-009, solo aparece como sensibilidad. Las cuatro transiciones de abril a agosto
+  solo estado "al día". Por construcción, esa sensibilidad no puede cambiar la cura de los tramos de
+  atraso ni el AUC o la captura de las reglas por tramo; solo cambia la entrada en mora y el default por
+  tramo de los estados sin atraso. No se probó un mapeo alternativo del lado del atraso.
+- **Tramo actual: el estado de agosto (`PAY_2`).** Es el último estado de pago que también usa el modelo
+  de PD. La comparación entre tramo y PD **no es con la misma información**: la PD usa además la factura y
+  el pago de septiembre. El estado de septiembre (`PAY_1`) es lo que tendría un equipo de cobranza a fines
+  de septiembre, pero dio la alarma de fuga de ADR-009: aparece como sensibilidad y se lee junto a la
+  comparación principal. Las cuatro transiciones de abril a agosto
   se juntan; la de agosto a septiembre se muestra aparte.
 - **Incertidumbre: bootstrap que remuestrea cuentas**, no cuentas-mes, porque los meses de una cuenta no
   son independientes. Las comparaciones entre reglas son pareadas (mismas cuentas remuestreadas).
@@ -704,14 +708,21 @@ Decisiones:
 - **Matriz de segmentación:** las 7 bandas del scorecard publicado (ADR-014) aplicadas a la PD fuera de
   fold de LightGBM pasada a la escala de puntos, cruzadas con el tramo de agosto. La regla de tratamiento
   (atraso 3+ → gestión intensiva; atraso 1–2 → llamada; sin atraso, por banda: 1–2 llamada, 3–4
-  recordatorio, 5–7 sin acción) es un SUPUESTO ilustrativo, fijado antes de ver sus resultados, y usa solo
-  información anterior a octubre.
+  recordatorio, 5–7 sin acción) es un SUPUESTO ilustrativo, declarado en `config/assumptions.yaml`, que usa
+  solo información anterior a octubre.
 - **Simulación (SIMULACIÓN):** el efecto del contacto es un SUPUESTO, `u`, la proporción de las cuentas
   contactadas que caerían en default y que el contacto mantiene fuera (0%, 5%, 10% y 20%), igual para
   todas. La pérdida evitada usa la EAD y la LGD de referencia de ADR-015 (CCF 50%, LGD 55%) y sus grillas.
+  Un default evitado se cuenta como pérdida evitada del todo (SUPUESTO: la cuenta no cae después); si una
+  proporción `r` cayera más adelante, todo beneficio se multiplica por (1 − `r`). En la configuración, la
+  clave se llamaba `cure_uplift_grid` ("aumento absoluto de la probabilidad de cura"); esta fase fijó el
+  significado de arriba, la renombró `contact_effect_grid` y conservó los valores.
   **No se supone un costo por contacto:** se informa el costo de equilibrio, con el que la pérdida evitada
-  paga exactamente los contactos. Alternativa descartada: una grilla de costos en NT$ sin ninguna base en
-  estos datos.
+  paga exactamente los contactos, como promedio de la campaña y para los contactos que se agregan al
+  subir la capacidad. Alternativa descartada: una grilla de costos en NT$ sin ninguna base en estos datos.
+  Con el mismo efecto para todas las cuentas, priorizar por PD es lo mejor por construcción.
+- **README:** la especificación pide separar lo empírico de lo simulado también en el README. El README se
+  escribe en la Fase 16, que debe mantener esa separación.
 
 Resultados (train; las cifras simuladas dependen de los supuestos):
 - De abril a agosto, el 29.9% de las cuentas-mes en atraso 1–2 pasa a un estado sin atraso al mes
@@ -721,25 +732,34 @@ Resultados (train; las cifras simuladas dependen de los supuestos):
   meses anteriores) y la cura de atraso 1–2 cae a 10.2%: es la anomalía de septiembre de ADR-008, no un
   cambio de comportamiento que se pueda afirmar.
 - Tasa de default de octubre por tramo de agosto: 55.5% en atraso 1–2 y 57.7% en 3+ (intervalos que se
-  solapan); entre 15.8% y 18.2% en los estados sin atraso, que aportan el 62% de los defaults. "Sin saldo"
+  solapan; con 390 cuentas en 3+ no se puede afirmar que tenga más default); entre 15.8% y 18.2% en los
+  estados sin atraso, que aportan el 62.4% de los defaults. "Sin saldo"
   (18.2%) tiene más default que "revolvente" (15.8%), con intervalos que no se solapan; el mapeo
   alternativo lo esconde. La cura de los tramos de atraso no depende del mapeo, por construcción.
-- AUC: PD de LightGBM 0.744, tramo de agosto 0.646 (diferencia de 0.099, de 0.092 a 0.105). Dentro de
-  las cuentas sin atraso, la PD tiene un AUC de 0.665; dentro de 3+ no ordena (0.489, 390 cuentas). "Tramo
-  y luego PD" queda 0.0006 por debajo de la PD sola.
+- AUC: PD de LightGBM 0.744, tramo de agosto 0.646 (diferencia de 0.0986, de 0.092 a 0.105), en parte
+  porque la PD usa montos de septiembre. Frente al tramo de septiembre (0.687, sensibilidad), la
+  diferencia es 0.057. Dentro de las cuentas sin atraso, la PD tiene un AUC de 0.665 (de 0.655 a 0.675);
+  dentro de 3+ no hay evidencia de que ordene (0.489, de 0.435 a 0.545, 390 cuentas). "Tramo y luego PD"
+  queda 0.0006 por debajo de la PD sola.
 - Captura de los defaults de octubre con 5%, 10%, 20% y 30% de capacidad: PD 15.4%, 28.2%, 46.7% y 58.1%;
   tramo 12.7%, 25.3%, 41.3% y 48.6%. La ventaja de la PD crece cuando se acaban las cuentas en atraso
   (14.9% de las cuentas en agosto): con 30%, 9.4 puntos más (de 8.6 a 10.4). "Tramo y luego PD" captura
-  lo mismo que la PD sola salvo con 5% (0.4 puntos menos).
-- Con la regla de tratamiento ilustrativa, la gestión intensiva y las llamadas cubren el 21.7% de las
+  lo mismo que la PD sola salvo con 5% (0.4 puntos menos). Frente al tramo de septiembre la ventaja es
+  menor: 46.7% frente a 45.6% con 20% de capacidad.
+- Con la regla de tratamiento ilustrativa, la gestión intensiva y las llamadas cubren el 21.8% de las
   cuentas y el 49.1% de los defaults; el grupo sin acción, el 56.2% de las cuentas y el 29.1% de los
   defaults.
 - SIMULACIÓN: priorizando por la PD, el costo de equilibrio por contacto va de NT$ 885 a NT$ 5,547 según
-  `u` y la capacidad; con capacidad 10% y `u` = 10%, de NT$ 1,383 a NT$ 4,891 al recorrer las grillas de
-  CCF y LGD.
+  `u` y la capacidad, como promedio de la campaña; con capacidad 10% y `u` = 10%, de NT$ 1,383 a NT$ 4,891
+  al recorrer las grillas de CCF y LGD. Los contactos agregados valen menos: con `u` = 10%, los que se
+  suman al pasar de 20% a 30% de capacidad se pagan solo si cuestan menos de NT$ 897, frente a un promedio
+  de NT$ 1,770 para la campaña de 30%.
 
 Limitaciones: el significado de los códigos es un supuesto; las transiciones hacia septiembre no son
 comparables y ese estado es sospechoso de fuga; las transiciones observadas ya incluyen la cobranza del
 banco y no hay datos de tratamiento, así que el efecto de un contacto no se puede estimar; el mismo efecto
-para todas las cuentas, sin selección ni saturación; un solo mes de resultado y una definición de default
-que la fuente no da; la PD fuera de fold usa hiperparámetros elegidos con estos mismos folds (ADR-015).
+para todas las cuentas, sin selección ni saturación, y un default evitado que no vuelve; la PD y el tramo
+de agosto no usan la misma información; un solo mes de resultado y una definición de default que la fuente
+no da; la PD fuera de fold usa hiperparámetros elegidos con estos mismos folds (ADR-015); los cortes de las
+bandas se fijaron mirando el default de estas cuentas (ADR-014), así que la separación por banda puede ser
+algo optimista; las celdas de la matriz de segmentación no tienen intervalos.

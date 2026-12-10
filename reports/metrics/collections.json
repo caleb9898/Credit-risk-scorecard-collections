@@ -22,7 +22,7 @@
         0.3
       ],
       "ccf_reference": 0.5,
-      "cure_uplift_grid": [
+      "contact_effect_grid": [
         0.0,
         0.05,
         0.1,
@@ -36,6 +36,7 @@
         "late_3_plus"
       ],
       "lgd_reference": 0.55,
+      "prevented_default_saves": "its whole EAD x LGD (no later default)",
       "treatment_rule": {
         "current_by_band": {
           "1": "call",
@@ -851,7 +852,8 @@
             0.2972916666666667,
             0.5034722222222222
           ]
-        }
+        },
+        "share_of_defaults_current_in_aug": 0.6244113769071388
       },
       "ranking": {
         "auc": {
@@ -904,31 +906,41 @@
               "auc": 0.6424240210403273,
               "defaults": 1769,
               "group": "late_1_2",
-              "n": 3185
+              "lower": 0.6213836089127568,
+              "n": 3185,
+              "upper": 0.6611648390517162
             },
             {
               "auc": 0.6777121000266794,
               "defaults": 1988,
               "group": "revolving",
-              "n": 12569
+              "lower": 0.6657822062323853,
+              "n": 12569,
+              "upper": 0.6900980248279204
             },
             {
               "auc": 0.6981390839232422,
               "defaults": 556,
               "group": "no_balance",
-              "n": 3051
+              "lower": 0.6731493562664899,
+              "n": 3051,
+              "upper": 0.7232499801761797
             },
             {
               "auc": 0.6248113473863857,
               "defaults": 771,
               "group": "paid_in_full",
-              "n": 4805
+              "lower": 0.6035509694831288,
+              "n": 4805,
+              "upper": 0.6459449775803209
             },
             {
               "auc": 0.4889023569023569,
               "defaults": 225,
               "group": "late_3_plus",
-              "n": 390
+              "lower": 0.4350845117845118,
+              "n": 390,
+              "upper": 0.5449905723905722
             }
           ],
           "logistic": [
@@ -936,37 +948,55 @@
               "auc": 0.6191544665983207,
               "defaults": 1769,
               "group": "late_1_2",
-              "n": 3185
+              "lower": 0.5979773226838234,
+              "n": 3185,
+              "upper": 0.6390298640187408
             },
             {
               "auc": 0.6561041183306245,
               "defaults": 1988,
               "group": "revolving",
-              "n": 12569
+              "lower": 0.6427938799273288,
+              "n": 12569,
+              "upper": 0.6694516742502078
             },
             {
               "auc": 0.668421014691253,
               "defaults": 556,
               "group": "no_balance",
-              "n": 3051
+              "lower": 0.6441795281209901,
+              "n": 3051,
+              "upper": 0.6909945069996108
             },
             {
               "auc": 0.6188633643858591,
               "defaults": 771,
               "group": "paid_in_full",
-              "n": 4805
+              "lower": 0.596059306530033,
+              "n": 4805,
+              "upper": 0.640360016223964
             },
             {
               "auc": 0.47718518518518516,
               "defaults": 225,
               "group": "late_3_plus",
-              "n": 390
+              "lower": 0.42300202020202027,
+              "n": 390,
+              "upper": 0.5334350168350168
             }
           ]
         },
         "auc_within_aug_current": {
-          "lightgbm": 0.6651309114213506,
-          "logistic": 0.6227041951069867
+          "lightgbm": {
+            "lower": 0.6545035488142116,
+            "upper": 0.6749113120408887,
+            "value": 0.6651309114213506
+          },
+          "logistic": {
+            "lower": 0.6121720468567771,
+            "upper": 0.6327749210370657,
+            "value": 0.6227041951069867
+          }
         }
       },
       "roll_to_default": {
@@ -3280,6 +3310,296 @@
           "uplift": 0.2
         }
       ],
+      "incremental_break_even": [
+        {
+          "break_even": 0.0,
+          "capacity": 0.05,
+          "rule": "pd_lightgbm",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.1,
+          "rule": "pd_lightgbm",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.2,
+          "rule": "pd_lightgbm",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.3,
+          "rule": "pd_lightgbm",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 1386.7817447916668,
+          "capacity": 0.05,
+          "rule": "pd_lightgbm",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 1146.2391072916669,
+          "capacity": 0.1,
+          "rule": "pd_lightgbm",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 939.6436671875,
+          "capacity": 0.2,
+          "rule": "pd_lightgbm",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 448.6617265625003,
+          "capacity": 0.3,
+          "rule": "pd_lightgbm",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 2773.5634895833336,
+          "capacity": 0.05,
+          "rule": "pd_lightgbm",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 2292.4782145833337,
+          "capacity": 0.1,
+          "rule": "pd_lightgbm",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 1879.287334375,
+          "capacity": 0.2,
+          "rule": "pd_lightgbm",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 897.3234531250006,
+          "capacity": 0.3,
+          "rule": "pd_lightgbm",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 5547.126979166667,
+          "capacity": 0.05,
+          "rule": "pd_lightgbm",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 4584.9564291666675,
+          "capacity": 0.1,
+          "rule": "pd_lightgbm",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 3758.57466875,
+          "capacity": 0.2,
+          "rule": "pd_lightgbm",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 1794.6469062500012,
+          "capacity": 0.3,
+          "rule": "pd_lightgbm",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.05,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.1,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.2,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.3,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 1358.4392020833336,
+          "capacity": 0.05,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 1207.9947687500003,
+          "capacity": 0.1,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 922.3218624255953,
+          "capacity": 0.2,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 449.27697194940487,
+          "capacity": 0.3,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 2716.878404166667,
+          "capacity": 0.05,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 2415.9895375000006,
+          "capacity": 0.1,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 1844.6437248511907,
+          "capacity": 0.2,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 898.5539438988097,
+          "capacity": 0.3,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 5433.756808333334,
+          "capacity": 0.05,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 4831.979075000001,
+          "capacity": 0.1,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 3689.2874497023813,
+          "capacity": 0.2,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 1797.1078877976195,
+          "capacity": 0.3,
+          "rule": "bucket_aug_then_pd",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.05,
+          "rule": "bucket_aug",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.1,
+          "rule": "bucket_aug",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.2,
+          "rule": "bucket_aug",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 0.0,
+          "capacity": 0.3,
+          "rule": "bucket_aug",
+          "uplift": 0.0
+        },
+        {
+          "break_even": 1223.8095949175827,
+          "capacity": 0.05,
+          "rule": "bucket_aug",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 1176.4735109890112,
+          "capacity": 0.1,
+          "rule": "bucket_aug",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 797.9206192933631,
+          "capacity": 0.2,
+          "rule": "bucket_aug",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 434.818866034272,
+          "capacity": 0.3,
+          "rule": "bucket_aug",
+          "uplift": 0.05
+        },
+        {
+          "break_even": 2447.6191898351653,
+          "capacity": 0.05,
+          "rule": "bucket_aug",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 2352.9470219780223,
+          "capacity": 0.1,
+          "rule": "bucket_aug",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 1595.8412385867261,
+          "capacity": 0.2,
+          "rule": "bucket_aug",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 869.637732068544,
+          "capacity": 0.3,
+          "rule": "bucket_aug",
+          "uplift": 0.1
+        },
+        {
+          "break_even": 4895.238379670331,
+          "capacity": 0.05,
+          "rule": "bucket_aug",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 4705.894043956045,
+          "capacity": 0.1,
+          "rule": "bucket_aug",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 3191.6824771734523,
+          "capacity": 0.2,
+          "rule": "bucket_aug",
+          "uplift": 0.2
+        },
+        {
+          "break_even": 1739.275464137088,
+          "capacity": 0.3,
+          "rule": "bucket_aug",
+          "uplift": 0.2
+        }
+      ],
       "reference": {
         "capacity": 0.1,
         "rule": "pd_lightgbm",
@@ -3369,7 +3689,7 @@
   },
   "provenance": {
     "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
-    "git_sha": "bdbcb46165aea6ded3d7837d4fc1892818ee9f2c",
+    "git_sha": "852a38d47bac1862f4aad857915d8d654dac45ed",
     "library_versions": {
       "joblib": "1.6.0",
       "lightgbm": "4.7.0",
