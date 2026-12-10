@@ -11,10 +11,33 @@ lgd:
   lgd_grid: [0.40, 0.55, 0.70, 0.85]
   lgd_base: 0.55           # reference scenario (ADR-015), not a best estimate
 collections:
+  # ASSUMPTION: what the PAY_* codes mean (ADR-008, ADR-017). The source does not document -2 and 0,
+  # and code 1 is almost absent before September, so codes 1 and 2 form one bucket. States are
+  # listed from least to most delinquent; the late states are ordered by severity.
+  buckets:
+    main:
+      states: [no_balance, paid_in_full, revolving, late_1_2, late_3_plus]
+      codes: {-2: no_balance, -1: paid_in_full, 0: revolving, 1: late_1_2, 2: late_1_2,
+              3: late_3_plus, 4: late_3_plus, 5: late_3_plus, 6: late_3_plus, 7: late_3_plus,
+              8: late_3_plus, 9: late_3_plus}
+    current_merged:   # sensitivity: -2, -1 and 0 read as one "current" state
+      states: [current, late_1_2, late_3_plus]
+      codes: {-2: current, -1: current, 0: current, 1: late_1_2, 2: late_1_2, 3: late_3_plus,
+              4: late_3_plus, 5: late_3_plus, 6: late_3_plus, 7: late_3_plus, 8: late_3_plus,
+              9: late_3_plus}
+  late_states: [late_1_2, late_3_plus]
   # Treatment effects are not observable here. Keep them as explicit scenario inputs.
-  cure_uplift_grid: [0.0, 0.05, 0.10, 0.20]   # absolute increase in cure probability
-  contact_cost_per_account: null              # set in Phase 10/13 with rationale
+  # ASSUMPTION: share of the contacted accounts that would default in October and that the contact
+  # keeps out of default. The same for every account; no effect on the others.
+  cure_uplift_grid: [0.0, 0.05, 0.10, 0.20]
+  contact_cost_per_account: null              # not assumed: Phase 10 reports the break-even cost
   capacity_grid_pct: [0.05, 0.10, 0.20, 0.30] # share of accounts that can be worked per cycle
+  # ASSUMPTION, illustrative: action by August bucket and risk band (1 = highest risk). It uses
+  # only information known before October, never the outcome.
+  treatment_rule:
+    late_3_plus: intensive
+    late_1_2: call
+    current_by_band: {1: call, 2: call, 3: reminder, 4: reminder, 5: none, 6: none, 7: none}
 policy:
   cost_ratio_fn_to_fp_grid: [2, 5, 10, 20]    # cost of missing a defaulter vs a false alarm
 stress:
