@@ -24,7 +24,7 @@ def train_and_pds():
 
 @pytest.fixture(scope="module")
 def stability(train_and_pds):
-    return stability_report(*train_and_pds)
+    return stability_report(*train_and_pds, n_boot=20)
 
 
 def test_development_scenario_is_stable_and_calibrated_to_itself(stability):
@@ -46,10 +46,25 @@ def test_mix_scenarios_reach_their_segment_share(stability):
 
 def test_outcome_scenarios_leave_the_features_and_pds_unchanged(stability):
     for row in stability["scenarios"]:
-        if row["kind"] == "outcome":
+        if row["kind"].startswith("outcome"):
             assert row["lightgbm"]["psi_pd"] == pytest.approx(0)
             assert row["csi_top"][0]["csi"] == pytest.approx(0)
+            assert (
+                row["lightgbm"]["default_rate"]
+                > stability["scenarios"][0]["lightgbm"]["default_rate"]
+            )
+        if row["kind"] == "outcome_at_random":
             assert row["segment_default_rate"]["after"] > row["segment_default_rate"]["before"]
+
+
+def test_every_scenario_has_an_auc_interval_and_flags_for_both_models(stability):
+    kinds = {row["kind"] for row in stability["scenarios"]}
+    assert kinds == {"none", "mix", "outcome_by_risk", "outcome_at_random"}
+    for row in stability["scenarios"]:
+        for model in ("lightgbm", "logistic"):
+            lower, upper = row[model]["auc_ci"]
+            assert lower <= row[model]["auc"] <= upper
+            assert set(row[model]["flags"]) == {"psi_score", "csi_max", "auc", "calibration"}
 
 
 def test_stress_hits_the_target_means_and_migration_adds_up(train_and_pds):
@@ -63,6 +78,11 @@ def test_stress_hits_the_target_means_and_migration_adds_up(train_and_pds):
         assert sum(row["share_by_band"]) == pytest.approx(1)
         assert sum(b["el"] for b in row["bands"]) == pytest.approx(row["lightgbm"]["el_reference"])
     assert out["scenarios"][0]["lightgbm"]["el_reference_vs_base"] == pytest.approx(1)
+    ranges = out["band_pd_range"]
+    assert ranges[0]["pd_high"] == 1.0 and ranges[-1]["pd_low"] == 0.0
+    for riskier, safer in zip(ranges[:-1], ranges[1:], strict=True):  # band 1 is the riskiest
+        assert riskier["pd_low"] == pytest.approx(safer["pd_high"])
+        assert safer["pd_low"] < safer["pd_high"]
 
 
 def test_stability_on_test_never_reads_the_outcome():

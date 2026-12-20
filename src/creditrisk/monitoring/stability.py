@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import roc_auc_score
 
 from creditrisk.data.schema import N_MONTHS
 from creditrisk.features.engineering import payment_ratios, utilisation
@@ -41,7 +42,9 @@ def stability_index(expected, actual, bins: int = 10, eps: float = 1e-6) -> floa
     """PSI (or CSI) of ``actual`` against the reference sample ``expected``.
 
     Continuous values use the reference deciles; shares are floored at ``eps`` so that an empty
-    bin keeps the logarithm finite. Rule of thumb: <0.10 stable, 0.10-0.25 moderate, >0.25 major.
+    bin keeps the logarithm finite. The floor matters when a value never seen in the reference
+    appears: a share s of such values adds about s x ln(s / eps), roughly 0.09 for s = 1%.
+    Rule of thumb: <0.10 stable, 0.10-0.25 moderate, >0.25 major.
     """
     e = np.asarray(expected, dtype=float)
     a = np.asarray(actual, dtype=float)
@@ -82,17 +85,22 @@ def monthly_csi(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def calibration_check(y, pd_hat, z: float = 1.96) -> dict[str, float]:
-    """Observed against expected defaults, with an interval for the ratio if the PD is right.
+def calibration_check(y, pd_hat, z: float = 1.96, accounts=None) -> dict[str, float]:
+    """Observed against expected defaults, with a +- z standard deviation band if the PD is right.
 
     Expected = sum of PD. If the PDs are correct, the number of defaults has variance
-    sum of PD x (1 - PD), so the ratio observed / expected should fall within
-    ratio +- z x sqrt(variance) / expected around 1. The interval is built around the observed
-    ratio; it excludes 1 exactly when the observed count is more than z standard deviations away.
+    sum of PD x (1 - PD). The band is ratio +- z x sqrt(variance) / expected, centred on the
+    observed ratio: it excludes 1 exactly when the observed count is more than z standard deviations
+    from the expected one. It is a test of the PD, not a confidence interval for the ratio.
+
+    ``accounts`` (optional) identifies the account of each row. In a resample an account can appear
+    c times and its copies default together, so it adds c^2 x PD x (1 - PD) to the variance.
     """
     y, p = np.asarray(y, dtype=float), np.asarray(pd_hat, dtype=float)
+    copies = np.ones_like(p) if accounts is None else _copies(accounts)
     observed, expected = float(y.sum()), float(p.sum())
-    half = z * float(np.sqrt(np.sum(p * (1 - p)))) / expected
+    # Summing c x PD x (1 - PD) over the c rows of an account gives c^2 x PD x (1 - PD).
+    half = z * float(np.sqrt(np.sum(copies * p * (1 - p)))) / expected
     ratio = observed / expected
     return {
         "observed": observed,
@@ -101,6 +109,33 @@ def calibration_check(y, pd_hat, z: float = 1.96) -> dict[str, float]:
         "lower": ratio - half,
         "upper": ratio + half,
     }
+
+
+def _copies(accounts) -> np.ndarray:
+    """How many rows each row's account has."""
+    _, inverse, counts = np.unique(np.asarray(accounts), return_inverse=True, return_counts=True)
+    return counts[inverse].astype(float)
+
+
+def auc_interval(
+    y, score, accounts, n_boot: int = 1000, seed: int = 0, alpha: float = 0.05
+) -> tuple[float, float, float]:
+    """AUC with a percentile bootstrap interval that resamples accounts, not rows.
+
+    A resampled scenario repeats accounts; drawing whole accounts keeps their copies together.
+    Each replicate weights every row by how many times its account was drawn.
+    Returns (point estimate, lower, upper).
+    """
+    y, s = np.asarray(y), np.asarray(score, dtype=float)
+    _, inverse = np.unique(np.asarray(accounts), return_inverse=True)
+    n = inverse.max() + 1
+    rng = np.random.default_rng(seed)
+    draws = np.empty(n_boot)
+    for b in range(n_boot):
+        weight = np.bincount(rng.integers(0, n, size=n), minlength=n)[inverse]
+        draws[b] = roc_auc_score(y, s, sample_weight=weight)
+    lower, upper = np.quantile(draws, [alpha / 2, 1 - alpha / 2])
+    return float(roc_auc_score(y, s)), float(lower), float(upper)
 
 
 def _psi_status(value: float, rules: dict) -> str:

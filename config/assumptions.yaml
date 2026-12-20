@@ -54,10 +54,15 @@ drift:
   # share_multiplier; the link between features and default does not change.
   mix:
     late_aug: 2.0          # accounts with a delay code in August
-    low_limit: 2.0         # lowest fifth of LIMIT_BAL in train
-    high_utilisation: 2.0  # highest fifth of September utilisation in train
-  # Outcome scenarios keep every feature and turn some non-defaults into defaults, so that the
-  # odds of default of the segment are multiplied by the value.
+    low_limit: 2.0         # LIMIT_BAL at or below its 20th percentile in train (ties: 25.8%)
+    high_utilisation: 2.0  # September utilisation above its 80th percentile in train
+  # Outcome scenarios keep every feature and turn some non-defaults into defaults.
   outcome:
-    all_accounts: [1.25, 1.5, 2.0]
-    current_aug: [1.5]     # accounts without a delay code in August
+    # Every account's odds of default multiplied by the value, with the out-of-fold LightGBM PD
+    # taken as the account's risk (a proxy: the true risk is unknown).
+    by_risk: [1.25, 1.5, 2.0]
+    # One probability for every non-default of the segment: the segment's odds are multiplied, not
+    # each account's (label noise unrelated to risk), shown as a contrast.
+    at_random:
+      all_accounts: [1.5]
+      current_aug: [1.5]   # accounts without a delay code in August

@@ -66,7 +66,7 @@ def test_only_listed_files_run_the_final_evaluation():
 
 def test_saved_test_results_are_read_only_by_the_final_evaluation():
     # Reading a test result to make a decision would be as bad as loading the test set.
-    for name in ("pd_logistic_test", "pd_gbm_test", "scorecard_test"):
+    for name in ("pd_logistic_test", "pd_gbm_test", "scorecard_test", "stability_test"):
         assert _files_using(name) <= {"src/creditrisk/models/final_evaluation.py"}, name
 
 
@@ -97,6 +97,6 @@ def test_the_guard_reads_the_notebooks():
 
 def test_the_stability_notebook_runs_only_the_stability_check():
     # Notebook 09 may compare the test features with train (no outcome), nothing else.
-    notebook = dict(_source_code()).get("notebooks/09_psi_monitoring.ipynb", "")
+    notebook = dict(_source_code())["notebooks/09_psi_monitoring.ipynb"]
     for name in ("evaluate_on_test", "evaluate_challenger_on_test", "confirm_scorecard_on_test"):
         assert name not in notebook
