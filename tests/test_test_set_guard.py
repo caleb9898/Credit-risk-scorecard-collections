@@ -66,8 +66,13 @@ def test_only_listed_files_run_the_final_evaluation():
 
 def test_saved_test_results_are_read_only_by_the_final_evaluation():
     # Reading a test result to make a decision would be as bad as loading the test set.
+    # The model card only reports them; it takes no decision.
+    allowed = {
+        "src/creditrisk/models/final_evaluation.py",
+        "src/creditrisk/governance/model_card.py",
+    }
     for name in ("pd_logistic_test", "pd_gbm_test", "scorecard_test", "stability_test"):
-        assert _files_using(name) <= {"src/creditrisk/models/final_evaluation.py"}, name
+        assert _files_using(name) <= allowed, name
 
 
 def test_the_challenger_notebook_runs_only_the_challenger_evaluation():

@@ -1,0 +1,81 @@
+<!-- Archivo generado por creditrisk.governance.model_card a partir de reports/metrics/*.json. No editar a mano. -->
+# Model card — PD de tarjetas de crédito (borrador)
+
+**Responsable:** Caleb Samaniego. **Estado:** borrador de un proyecto de portafolio, no un modelo en
+producción. **Decisiones:** `docs/DECISIONS.md` (ADR-001 a ADR-019).
+
+> Esta model card **no es una evaluación de cumplimiento** de ninguna norma o regulación. Describe el
+> modelo, sus resultados y sus límites para que un lector pueda juzgarlo.
+
+## 1. Uso previsto
+- **Para qué:** estimar la probabilidad de que una cuenta de tarjeta de crédito caiga en default el mes
+  siguiente (PD a un mes), ordenar cuentas por riesgo y alimentar ejercicios de pérdida esperada,
+  priorización de cobranza y monitoreo.
+- **Usuarios:** analistas de riesgo que revisen el método; no clientes ni decisiones automáticas.
+- **Usos no previstos:** aprobar o rechazar solicitudes de crédito (el modelo usa historial de pago de
+  cuentas existentes), fijar provisiones contables o capital (horizonte de un mes, pérdida con supuestos)
+  o aplicarlo a otra cartera, país o época sin volver a validarlo.
+
+## 2. Datos
+- UCI "Default of Credit Card Clients": ${n_rows} cuentas de un banco de Taiwán, de abril a septiembre de
+  2005, con el default de octubre (`docs/DATA.md`). Tasa de default en train: ${default_rate}.
+- Partición aleatoria estratificada: ${n_train} cuentas de entrenamiento y ${n_test} de test. No hay
+  dimensión temporal, así que **no hay validación fuera de tiempo** (ADR-003).
+- `SEX` y `MARRIAGE` no son variables del modelo (ADR-002); `AGE` y `EDUCATION` también quedaron fuera
+  (ADR-002, ADR-011). Las cuatro se usan solo en la auditoría de equidad.
+
+## 3. Modelos
+- **PD principal: LightGBM** con 20 variables de límite, utilización, razón de pago e historial de atraso
+  (ADR-013). Cumplió el criterio fijado para reemplazar al campeón logístico.
+- **Scorecard: regresión logística con WOE** y 5 variables, convertida en una tabla de puntos con
+  ${n_bands} bandas (ADR-012, ADR-014). Es la versión auditable y la que se usa para explicar puntajes.
+
+## 4. Desempeño en test (evaluado una sola vez por modelo)
+| Medida | Valor (IC 95%) |
+|---|---|
+| AUC LightGBM | ${gbm_auc} |
+| KS LightGBM | ${gbm_ks} |
+| AUC logística (scorecard) | ${logistic_auc} |
+| Diferencia de AUC, LightGBM − logística | ${auc_difference} |
+
+- Calibración de LightGBM en test: PD media ${gbm_mean_pd} frente a una tasa de default de
+  ${test_default_rate}; pendiente de calibración ${gbm_slope}.
+- Al marcar el 20% de las cuentas con mayor PD, LightGBM captura el ${gbm_recall_20} de los defaults, con
+  una precisión de ${gbm_precision_20}.
+- Las bandas del scorecard ordenan el riesgo en test: la tasa de default va de ${band_1_rate} en la banda
+  1 a ${band_last_rate} en la banda ${n_bands}.
+
+## 5. Equidad (PD fuera de fold en train; hallazgos, no conclusiones legales)
+Por grupo de cada atributo, con la PD de LightGBM y un punto de operación que marca el ${flag_share} de
+la cartera (detalle con intervalos en `notebooks/11_fairness_audit.ipynb`):
+
+${fairness_lines}
+
+- La tasa de marcado y el recall siguen sobre todo a la tasa de default de cada grupo: un grupo con más
+  defaults recibe más marcas. Cuando las tasas de default difieren, no se pueden igualar a la vez la
+  calibración, las tasas de error y la tasa de marcado entre grupos (Kleinberg, Mullainathan y Raghavan,
+  2016; Chouldechova, 2017).
+- Las variables del modelo predicen la pertenencia a los grupos solo en parte: el AUC de predecir el sexo
+  con ellas es ${proxy_sex}, y el mayor entre todos los grupos es ${proxy_max} (${proxy_max_group}). Excluir un atributo no
+  elimina toda su información.
+- Los modelos no se cambiaron por estos resultados.
+
+## 6. Supuestos
+- La pérdida esperada usa una EAD aproximada con CCF ${ccf} y una LGD de ${lgd}: son **SUPUESTOS**, no
+  estimaciones (ADR-004, ADR-015), y se reportan con grillas de sensibilidad.
+- El efecto del contacto de cobranza y los multiplicadores de estrés son supuestos de simulación
+  (ADR-017, ADR-018).
+
+## 7. Límites conocidos
+- Un solo banco, una sola foto de 2005 y un default a un mes cuya definición la fuente no documenta.
+- Sin validación fuera de tiempo; la estabilidad entre train y test (PSI máximo ${psi_test}) solo
+  confirma que la partición es aleatoria.
+- Los códigos de atraso de septiembre tienen anomalías (ADR-008) y el retraso de septiembre se excluyó
+  por riesgo de fuga (ADR-009).
+- Las diferencias de calibración entre grupos de la sección 5 no se corrigieron.
+
+## 8. Monitoreo propuesto (ADR-018)
+- PSI de la PD y CSI de las variables: vigilar desde ${psi_watch}, actuar desde ${psi_action}.
+- Revisar si el AUC cae más de ${auc_drop} frente al de desarrollo.
+- Recalibrar si los defaults observados se alejan de los esperados más que la banda de ±1.96 desviaciones.
+- Pendiente: frecuencia, muestra mínima y calibración por banda y por grupo.
