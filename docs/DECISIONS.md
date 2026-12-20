@@ -774,7 +774,11 @@ están en `reports/metrics/stability_test.json`, `stability.json` y `stress.json
 Decisiones:
 - **PSI y CSI con un mismo índice**, con los deciles de la muestra de referencia; los valores faltantes
   son un tramo propio y las variables con pocos valores se comparan valor por valor. Umbrales: menos de
-  0.10 estable, de 0.10 a 0.25 vigilar, 0.25 o más considerar redesarrollo.
+  0.10 estable, de 0.10 a 0.25 vigilar, 0.25 o más considerar redesarrollo. Las proporciones tienen un
+  piso de 10⁻⁶ para que el logaritmo sea finito; por eso un valor que la referencia nunca tuvo pesa mucho
+  (una proporción de 1% de esos valores suma cerca de 0.09). Este índice reemplaza al PSI escrito al
+  armar el proyecto (`validation.metrics.psi`), que ningún análisis usaba, para que haya una sola
+  implementación.
 - **Train frente a test, sin el resultado.** Se calcula en el módulo de evaluación final, el único que
   carga el test: lee solo las variables de las cuentas de test (la columna del resultado se descarta al
   cargarlas), las puntúa con los modelos congelados y se niega a repetirse con otros modelos. Con una
@@ -787,13 +791,23 @@ Decisiones:
   (ADR-008).
 - **Escenarios de deriva (SIMULACIÓN), en `config/assumptions.yaml`:**
   - de mezcla: se vuelven a muestrear cuentas reales de train para duplicar el peso de un segmento (con
-    atraso en agosto, el quinto de menor línea, el quinto de mayor utilización en septiembre); cada cuenta
-    conserva sus variables y su resultado;
-  - de relación con el default: las variables no cambian y algunas cuentas sin default se convierten en
-    default para multiplicar los odds de un segmento (×1.25, ×1.5 y ×2 en toda la cartera; ×1.5 en las
-    cuentas sin atraso en agosto).
+    atraso en agosto; línea en o bajo el percentil 20 de `LIMIT_BAL`, que por empates en el corte es el
+    25.8% de las cuentas; utilización de septiembre sobre el percentil 80); cada cuenta conserva sus
+    variables y su resultado;
+  - de deterioro del default, por riesgo: las variables no cambian y los odds de default de cada cuenta
+    se multiplican por ×1.25, ×1.5 o ×2, tomando su PD LightGBM fuera de fold como riesgo verdadero (un
+    sustituto: el riesgo verdadero no se conoce). Cada cuenta sin default pasa a default con probabilidad
+    q = (m − 1)·p / (1 − p + m·p). Es el mismo tipo de deterioro que el estrés de PD de abajo;
+  - de deterioro del default, al azar (contraste): todas las cuentas sin default de un segmento pasan a
+    default con la misma probabilidad, lo que multiplica los odds del segmento (×1.5 en toda la cartera y
+    en las cuentas sin atraso en agosto) pero no los de cada cuenta. Es ruido que ningún modelo puede
+    ordenar. El segmento sin atraso en agosto se eligió como ejemplo de deterioro en cuentas que el modelo
+    ve como seguras, con el valor central de la grilla; no se fijó antes de este análisis.
   Se miden con la PD fuera de fold de los dos modelos: PSI de la PD y de la banda, CSI de las variables de
-  LightGBM, AUC y la razón entre defaults observados y esperados.
+  LightGBM, AUC con un intervalo bootstrap del 95% (1,000 réplicas que remuestrean cuentas, no filas) y la
+  razón entre defaults observados y esperados. En los escenarios de mezcla, una cuenta que sale c veces
+  aporta c²·p·(1 − p) a la varianza de los defaults, porque sus copias tienen el mismo resultado.
+  Alternativa descartada: reponderar en vez de remuestrear, que exigiría un PSI ponderado.
 - **Estrés de PD (SUPUESTO):** cada multiplicador de la grilla (1, 1.25, 1.5 y 2) se aplica como un mismo
   desplazamiento de los log-odds de todas las cuentas, elegido para que la PD media sea el multiplicador
   por la base; conserva el orden y deja cada PD entre 0 y 1. Alternativa descartada: multiplicar cada PD y
@@ -801,34 +815,48 @@ Decisiones:
   de ADR-015 (CCF 50%, LGD 55%) y con uno adverso combinado (CCF 100%, LGD 70%), ambos de las grillas
   existentes.
 - **Política de monitoreo** (`config/project.yaml`, reglas de práctica sin cita): PSI de la PD y CSI con
-  los umbrales de arriba; revisar si el AUC cae más de 0.03 frente al de desarrollo; recalibrar si el
-  intervalo de la razón entre defaults observados y esperados (±1.96 desviaciones bajo la hipótesis de
-  que las PD son correctas) no incluye el 1.
+  los umbrales de arriba; revisar si el AUC cae más de 0.03 frente al de desarrollo; recalibrar si la
+  banda de la razón entre defaults observados y esperados (±1.96 desviaciones bajo la hipótesis de que
+  las PD son correctas) no incluye el 1. Es una prueba de la PD, no un intervalo de confianza de la razón.
 
 Resultados:
 - Train frente a test: PSI de la PD de LightGBM 0.0015, de la PD logística 0.0021, de las bandas 0.0026 o
   menos; CSI máximo 0.004. Es lo esperado con una partición aleatoria.
 - Mes a mes, ninguna variable llega a un CSI de 0.10; el máximo es 0.078 (razón de pago, de julio a
   agosto).
-- SIMULACIÓN, mezcla: con el doble de cuentas con atraso en agosto, el PSI de la PD llega a 0.102 y el AUC
-  sube a 0.775 sin que el modelo cambie, con la calibración intacta (observados / esperados 0.995, de 0.977
-  a 1.012). Con el doble de línea baja, el PSI de la PD queda en 0.081 pero el CSI de `LIMIT_BAL` llega a
-  0.261. Con el doble de utilización alta, el PSI es 0.044 y el CSI de `UTIL_1`, 0.197.
-- SIMULACIÓN, relación con el default: el PSI y el CSI son cero, pero la razón observados / esperados sube a
-  1.188, 1.358 y 1.636 con los odds ×1.25, ×1.5 y ×2, y a 1.241 con ×1.5 en las cuentas sin atraso. El AUC
-  baja (0.649 con ×2) por construcción, porque los defaults agregados se eligen al azar dentro del segmento.
+- SIMULACIÓN, mezcla: con el doble de cuentas con atraso en agosto, el PSI de la PD LightGBM llega a 0.102
+  y el AUC sube a 0.775 (de 0.765 a 0.785) sin que el modelo cambie. Con el doble de línea baja, el PSI de
+  la PD queda en 0.081 pero el CSI de `LIMIT_BAL` llega a 0.261. Con el doble de utilización alta, el PSI
+  es 0.044 y el CSI de `UTIL_1`, 0.197. El PSI de la PD solo cruza 0.10 en 1 de los 3 escenarios; el CSI
+  los detecta todos. La calibración se mantiene en los tres para los dos modelos; el caso más cercano al
+  límite es la logística con el doble de atraso en agosto (1.021, banda de 0.993 a 1.050). Eso pasa porque
+  los dos modelos están calibrados dentro de esos segmentos, no porque la mezcla nunca afecte la
+  calibración.
+- SIMULACIÓN, deterioro por riesgo: el PSI y el CSI son cero; la razón observados / esperados sube a 1.157,
+  1.297 y 1.507 con los odds ×1.25, ×1.5 y ×2 (bandas que excluyen el 1), mientras el AUC de LightGBM casi
+  no cambia (0.741, 0.740 y 0.733, frente a 0.744). Solo la calibración lo detecta.
+- SIMULACIÓN, deterioro al azar: la razón sube a 1.346 (toda la cartera) y 1.245 (cuentas sin atraso en
+  agosto) y el AUC cae a 0.684 en los dos casos, porque los defaults agregados no tienen relación con el
+  riesgo.
 - SIMULACIÓN, estrés: con la PD de LightGBM, la EL de referencia pasa de NT$ 260.4 millones a 331.2, 403.9 y
   555.6 millones con ×1.25, ×1.5 y ×2 (1.27, 1.55 y 2.13 veces): crece algo más que la PD media porque el
   desplazamiento hace crecer más, en proporción, a las PD bajas, que concentran exposición. El escenario
-  adverso sin estrés ya es 1.84 veces la base y llega a 3.99 veces con ×2. Con ×1.25, el 60.7% de las
-  cuentas pasa a una banda de más riesgo.
+  adverso de CCF y LGD sin estrés ya es 1.84 veces la base, entre lo que mueven la EL los multiplicadores
+  ×1.5 y ×2, y llega a 3.99 veces con ×2. Las bandas del estrés son la PD LightGBM pasada a la escala del
+  scorecard y a los cortes de ADR-014, no los puntos del scorecard: con ×1.25, el 60.7% de las cuentas
+  pasa a una banda de más riesgo, porque las bandas del medio son angostas en PD (la banda 4 va de 17.5% a
+  19.8%).
 
-Consecuencias: el monitoreo vigila población (PSI y CSI), calibración y discriminación, porque los cambios
-de mezcla solo se ven en la primera y los cambios en la relación con el default solo en las otras dos, que
-necesitan esperar a observar el resultado.
+Consecuencias: el monitoreo vigila población (PSI y CSI), calibración y discriminación. Los cambios de
+mezcla se ven sobre todo en la población, aunque también mueven el AUC. Un deterioro del default que
+conserva el orden de riesgo solo lo ve la calibración; el disparador de AUC detecta una pérdida del orden,
+no un cambio de nivel. Calibración y AUC necesitan esperar a observar el resultado.
 
-Limitaciones: no hay deriva fuera de tiempo observada; en los escenarios de relación los defaults
-agregados son aleatorios dentro del segmento; la variación mes a mes es de las mismas cuentas; los
-multiplicadores de estrés y los umbrales de la política son supuestos o reglas de práctica sin cita; el
+Limitaciones: no hay deriva fuera de tiempo observada; el deterioro por riesgo usa la PD LightGBM como
+riesgo verdadero y el deterioro al azar es ruido, dos extremos entre los que puede quedar un deterioro
+real; cada escenario usa una sola semilla; la variación mes a mes es de las mismas cuentas; los
+multiplicadores de estrés y los umbrales de la política son supuestos o reglas de práctica sin cita; la
+política no fija frecuencia ni muestra mínima (el PSI sale más alto en muestras chicas solo por azar), su
+disparador de AUC compara estimaciones puntuales y la calibración se mide solo en toda la cartera; el
 estrés mueve el nivel de la PD, no el orden; CCF y LGD fijos por escenario; un solo mes de default; la PD
 fuera de fold usa hiperparámetros elegidos con estos mismos folds (ADR-015).
