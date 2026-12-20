@@ -763,3 +763,72 @@ de agosto no usan la misma información; un solo mes de resultado y una definici
 no da; la PD fuera de fold usa hiperparámetros elegidos con estos mismos folds (ADR-015); los cortes de las
 bandas se fijaron mirando el default de estas cuentas (ADR-014), así que la separación por banda puede ser
 algo optimista; las celdas de la matriz de segmentación no tienen intervalos.
+
+## ADR-018 — Estabilidad, deriva simulada, estrés de PD y política de monitoreo — *Aceptada*
+Contexto: la Fase 11 pide PSI/CSI de train frente a test, escenarios de deriva con su efecto en el PSI y
+el desempeño, escenarios de estrés de PD con su impacto en la EL y una política de monitoreo. ADR-003 ya
+fijó que los datos no permiten una validación fuera de tiempo y que toda deriva sería simulada. Las cifras
+están en `reports/metrics/stability_test.json`, `stability.json` y `stress.json`; el análisis, en
+`notebooks/09_psi_monitoring.ipynb` y `notebooks/10_stress_test.ipynb`.
+
+Decisiones:
+- **PSI y CSI con un mismo índice**, con los deciles de la muestra de referencia; los valores faltantes
+  son un tramo propio y las variables con pocos valores se comparan valor por valor. Umbrales: menos de
+  0.10 estable, de 0.10 a 0.25 vigilar, 0.25 o más considerar redesarrollo.
+- **Train frente a test, sin el resultado.** Se calcula en el módulo de evaluación final, el único que
+  carga el test: lee solo las variables de las cuentas de test (la columna del resultado se descarta al
+  cargarlas), las puntúa con los modelos congelados y se niega a repetirse con otros modelos. Con una
+  partición aleatoria debe dar casi cero: es un control del código y de la partición, no de estabilidad
+  en el tiempo.
+- **Evidencia temporal: CSI mes a mes** de las variables de un solo mes (utilización, razón de pago,
+  factura y pago) en las mismas cuentas de train. Alternativa descartada: la pseudo-cosecha que ADR-003
+  dejaba abierta (variables de los meses 2–6 para predecir la mora del mes 1), porque exigiría otro
+  modelo, su target sería un código de atraso de septiembre y no el default, y esos códigos son anómalos
+  (ADR-008).
+- **Escenarios de deriva (SIMULACIÓN), en `config/assumptions.yaml`:**
+  - de mezcla: se vuelven a muestrear cuentas reales de train para duplicar el peso de un segmento (con
+    atraso en agosto, el quinto de menor línea, el quinto de mayor utilización en septiembre); cada cuenta
+    conserva sus variables y su resultado;
+  - de relación con el default: las variables no cambian y algunas cuentas sin default se convierten en
+    default para multiplicar los odds de un segmento (×1.25, ×1.5 y ×2 en toda la cartera; ×1.5 en las
+    cuentas sin atraso en agosto).
+  Se miden con la PD fuera de fold de los dos modelos: PSI de la PD y de la banda, CSI de las variables de
+  LightGBM, AUC y la razón entre defaults observados y esperados.
+- **Estrés de PD (SUPUESTO):** cada multiplicador de la grilla (1, 1.25, 1.5 y 2) se aplica como un mismo
+  desplazamiento de los log-odds de todas las cuentas, elegido para que la PD media sea el multiplicador
+  por la base; conserva el orden y deja cada PD entre 0 y 1. Alternativa descartada: multiplicar cada PD y
+  recortarla en 1, que aplana a las cuentas de más riesgo. La EL se calcula con el escenario de referencia
+  de ADR-015 (CCF 50%, LGD 55%) y con uno adverso combinado (CCF 100%, LGD 70%), ambos de las grillas
+  existentes.
+- **Política de monitoreo** (`config/project.yaml`, reglas de práctica sin cita): PSI de la PD y CSI con
+  los umbrales de arriba; revisar si el AUC cae más de 0.03 frente al de desarrollo; recalibrar si el
+  intervalo de la razón entre defaults observados y esperados (±1.96 desviaciones bajo la hipótesis de
+  que las PD son correctas) no incluye el 1.
+
+Resultados:
+- Train frente a test: PSI de la PD de LightGBM 0.0015, de la PD logística 0.0021, de las bandas 0.0026 o
+  menos; CSI máximo 0.004. Es lo esperado con una partición aleatoria.
+- Mes a mes, ninguna variable llega a un CSI de 0.10; el máximo es 0.078 (razón de pago, de julio a
+  agosto).
+- SIMULACIÓN, mezcla: con el doble de cuentas con atraso en agosto, el PSI de la PD llega a 0.102 y el AUC
+  sube a 0.775 sin que el modelo cambie, con la calibración intacta (observados / esperados 0.995, de 0.977
+  a 1.012). Con el doble de línea baja, el PSI de la PD queda en 0.081 pero el CSI de `LIMIT_BAL` llega a
+  0.261. Con el doble de utilización alta, el PSI es 0.044 y el CSI de `UTIL_1`, 0.197.
+- SIMULACIÓN, relación con el default: el PSI y el CSI son cero, pero la razón observados / esperados sube a
+  1.188, 1.358 y 1.636 con los odds ×1.25, ×1.5 y ×2, y a 1.241 con ×1.5 en las cuentas sin atraso. El AUC
+  baja (0.649 con ×2) por construcción, porque los defaults agregados se eligen al azar dentro del segmento.
+- SIMULACIÓN, estrés: con la PD de LightGBM, la EL de referencia pasa de NT$ 260.4 millones a 331.2, 403.9 y
+  555.6 millones con ×1.25, ×1.5 y ×2 (1.27, 1.55 y 2.13 veces): crece algo más que la PD media porque el
+  desplazamiento hace crecer más, en proporción, a las PD bajas, que concentran exposición. El escenario
+  adverso sin estrés ya es 1.84 veces la base y llega a 3.99 veces con ×2. Con ×1.25, el 60.7% de las
+  cuentas pasa a una banda de más riesgo.
+
+Consecuencias: el monitoreo vigila población (PSI y CSI), calibración y discriminación, porque los cambios
+de mezcla solo se ven en la primera y los cambios en la relación con el default solo en las otras dos, que
+necesitan esperar a observar el resultado.
+
+Limitaciones: no hay deriva fuera de tiempo observada; en los escenarios de relación los defaults
+agregados son aleatorios dentro del segmento; la variación mes a mes es de las mismas cuentas; los
+multiplicadores de estrés y los umbrales de la política son supuestos o reglas de práctica sin cita; el
+estrés mueve el nivel de la PD, no el orden; CCF y LGD fijos por escenario; un solo mes de default; la PD
+fuera de fold usa hiperparámetros elegidos con estos mismos folds (ADR-015).
