@@ -13,6 +13,9 @@ nothing is changed afterwards because of what the test shows.
 - Phase 7, ``confirm_scorecard_on_test``: the points table and bands are read from
   ``artifacts/final``; one table of default rates by band goes to ``scorecard_test.json``. It is not
   a new model but the champion written as points, and nothing is adjusted to it (ADR-014).
+- Phase 11, ``stability_on_test``: PSI and CSI of the test rows against train, for both frozen
+  models. It reads the test features only, never the outcome, and it is a sanity check of the
+  random split, not a stability test over time (ADR-018).
 
 If a result file already exists for a different model, the function refuses to run, so the test
 set can never be used to compare a second version of a model. Running it again on the same frozen
@@ -41,6 +44,7 @@ from creditrisk.models.gbm import FROZEN_DIR, load_frozen, model_fingerprint
 from creditrisk.models.pipeline import WoeLogitModel, model_spec, same_spec
 from creditrisk.models.scorecard import (
     ARTIFACTS_DIR,
+    assign_band,
     band_table,
     card_identity,
     load_scorecard,
@@ -49,6 +53,7 @@ from creditrisk.models.scorecard import (
     same_card,
     score,
 )
+from creditrisk.monitoring.stability import csi_table, stability_index
 from creditrisk.reporting import METRICS_DIR, save_metrics
 from creditrisk.validation.metrics import auc, ks_statistic, paired_bootstrap_diff
 
@@ -309,4 +314,78 @@ def confirm_scorecard_on_test(
         }
     raw_sha256 = load_config("project")["data"]["raw_sha256"]
     save_metrics(SCORECARD_TEST_METRICS, out, raw_sha256, metrics_dir=folder)
+    return out
+
+
+# --- Phase 11: train against test stability, without the outcome (ADR-018) ---------------------
+
+STABILITY_TEST_METRICS = "stability_test"
+
+
+def _shares(values, labels) -> list[float]:
+    return [float(np.mean(np.asarray(values) == g)) for g in labels]
+
+
+def stability_on_test(metrics_dir: Path | None = None, artifacts_dir: Path | None = None) -> dict:
+    """PSI of both models' outputs and CSI of their features, test rows against train rows.
+
+    The outcome column is dropped from the test rows as soon as they are loaded. Both models are
+    the frozen ones (LightGBM file and published scorecard); the logistic PD is the one of the
+    exact scorecard points. Refuses to run if ``stability_test.json`` was made with another model.
+    The split is random, so values near zero are expected: this checks the code and the split, it
+    says nothing about stability over time. Saves ``stability_test.json``.
+    """
+    folder = METRICS_DIR if metrics_dir is None else Path(metrics_dir)
+    model = load_frozen()
+    table, scaling, edges = load_scorecard(
+        ARTIFACTS_DIR if artifacts_dir is None else artifacts_dir
+    )
+    identity = {
+        "gbm_fingerprint": model_fingerprint(model),
+        "card": card_identity(table, scaling, edges),
+    }
+    previous = _read_metrics(folder, STABILITY_TEST_METRICS)
+    if previous is not None and (
+        previous["gbm_fingerprint"] != identity["gbm_fingerprint"]
+        or not same_card(identity["card"], previous["card"])
+    ):
+        raise ValueError("The test set was already used for stability with different models")
+
+    test = load_test().drop(columns=TARGET)
+    X = {"train": build_features(load_train()), "test": build_features(test)}
+    pd_gbm = {part: model.predict_pd(X[part]) for part in X}
+    points = {part: score(table, X[part]) for part in X}
+    pd_card = {part: scaling.pd_from_score(score(table, X[part], "points_exact")) for part in X}
+    gbm_band = {
+        part: assign_band(np.rint(scaling.score_from_pd(pd_gbm[part])), edges) for part in X
+    }
+    card_band = {part: assign_band(points[part], edges) for part in X}
+    bands = list(range(1, len(edges) + 2))
+
+    features = list(model.specs)
+    csi = csi_table(X["train"], X["test"], features)
+    out = {
+        **identity,
+        "n_train_rows": int(len(X["train"])),
+        "n_test_rows": int(len(X["test"])),
+        "psi": {
+            "pd_lightgbm": stability_index(pd_gbm["train"], pd_gbm["test"]),
+            "pd_logistic": stability_index(pd_card["train"], pd_card["test"]),
+            "scorecard_points": stability_index(points["train"], points["test"]),
+            "band_lightgbm": stability_index(gbm_band["train"], gbm_band["test"]),
+            "band_scorecard": stability_index(card_band["train"], card_band["test"]),
+        },
+        "csi": records(csi),
+        "csi_max": float(csi["csi"].max()),
+        "band_shares": {
+            "lightgbm": {part: _shares(gbm_band[part], bands) for part in X},
+            "scorecard": {part: _shares(card_band[part], bands) for part in X},
+        },
+        "mean_pd": {
+            "lightgbm": {part: float(pd_gbm[part].mean()) for part in X},
+            "logistic": {part: float(np.mean(pd_card[part])) for part in X},
+        },
+    }
+    raw_sha256 = load_config("project")["data"]["raw_sha256"]
+    save_metrics(STABILITY_TEST_METRICS, out, raw_sha256, metrics_dir=folder)
     return out

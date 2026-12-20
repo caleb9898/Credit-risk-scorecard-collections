@@ -55,6 +55,7 @@ MAY_RUN_FINAL_EVALUATION = {
     "notebooks/03_pd_model_logistic.ipynb",
     "notebooks/04_model_comparison_gbm.ipynb",
     "notebooks/05_scorecard_scaling.ipynb",
+    "notebooks/09_psi_monitoring.ipynb",
 }
 
 
@@ -92,3 +93,10 @@ def test_only_listed_files_load_all_rows():
 def test_the_guard_reads_the_notebooks():
     # If this fails the scan is not looking at notebook code, and the guard would be blind.
     assert "notebooks/01_eda.ipynb" in _files_using("load_project_data")
+
+
+def test_the_stability_notebook_runs_only_the_stability_check():
+    # Notebook 09 may compare the test features with train (no outcome), nothing else.
+    notebook = dict(_source_code()).get("notebooks/09_psi_monitoring.ipynb", "")
+    for name in ("evaluate_on_test", "evaluate_challenger_on_test", "confirm_scorecard_on_test"):
+        assert name not in notebook
