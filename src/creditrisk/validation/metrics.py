@@ -58,37 +58,6 @@ def ks_statistic(y_true: ArrayLike, y_score: ArrayLike) -> float:
     return float(stats.ks_2samp(s[y == 1], s[y == 0]).statistic)
 
 
-def psi(
-    expected: ArrayLike,
-    actual: ArrayLike,
-    bins: int = 10,
-    eps: float = 1e-6,
-) -> float:
-    """Population Stability Index of ``actual`` against the ``expected`` (reference) sample.
-
-    Bin edges are the reference sample's quantiles (duplicates collapsed, open-ended outer bins),
-    so the result does not depend on the actual sample. Bin shares are floored at ``eps`` to
-    keep the logarithm finite. Rule of thumb: <0.10 stable, 0.10-0.25 moderate shift, >0.25 major.
-    """
-    e = np.asarray(expected, dtype=float)
-    a = np.asarray(actual, dtype=float)
-    if e.size == 0 or a.size == 0:
-        raise ValueError("expected and actual must be non-empty")
-    if np.isnan(e).any() or np.isnan(a).any():
-        raise ValueError("inputs contain NaN")
-
-    edges = np.unique(np.quantile(e, np.linspace(0, 1, bins + 1)))
-    if edges.size < 2:  # constant reference sample
-        return 0.0 if np.all(a == e[0]) else float("inf")
-    edges[0], edges[-1] = -np.inf, np.inf
-
-    e_share = np.histogram(e, bins=edges)[0] / e.size
-    a_share = np.histogram(a, bins=edges)[0] / a.size
-    e_share = np.clip(e_share, eps, None)
-    a_share = np.clip(a_share, eps, None)
-    return float(np.sum((a_share - e_share) * np.log(a_share / e_share)))
-
-
 def confusion_at_threshold(
     y_true: ArrayLike, y_score: ArrayLike, threshold: float
 ) -> dict[str, float]:

@@ -9,7 +9,6 @@ from creditrisk.validation.metrics import (
     confusion_at_threshold,
     gini,
     ks_statistic,
-    psi,
 )
 
 
@@ -73,31 +72,6 @@ def test_ks_known_value():
 def test_invalid_inputs_raise(y, s):
     with pytest.raises(ValueError):
         ks_statistic(y, s)
-
-
-def test_psi_identical_is_zero():
-    x = np.random.default_rng(0).normal(size=5000)
-    assert psi(x, x) == pytest.approx(0.0, abs=1e-9)
-
-
-def test_psi_detects_shift_and_is_nonnegative():
-    rng = np.random.default_rng(0)
-    ref = rng.normal(size=20000)
-    same = rng.normal(size=20000)
-    shifted = rng.normal(loc=1.0, size=20000)
-    assert 0 <= psi(ref, same) < 0.02
-    assert psi(ref, shifted) > 0.25
-
-
-def test_psi_handles_discrete_scores_with_ties():
-    ref = np.repeat([1, 2, 3], 1000)
-    assert psi(ref, ref) == pytest.approx(0.0, abs=1e-9)
-    assert psi(ref, np.repeat([1, 2, 3], [100, 100, 1800])) > 0.25
-
-
-def test_psi_constant_reference():
-    assert psi(np.ones(10), np.ones(10)) == 0.0
-    assert psi(np.ones(10), np.arange(10)) == float("inf")
 
 
 def test_confusion_at_threshold_counts():

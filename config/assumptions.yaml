@@ -44,4 +44,25 @@ collections:
 policy:
   cost_ratio_fn_to_fp_grid: [2, 5, 10, 20]    # cost of missing a defaulter vs a false alarm
 stress:
-  default_rate_multiplier_grid: [1.0, 1.25, 1.5, 2.0]  # scenario multipliers on baseline PD
+  # ASSUMPTION: the portfolio mean PD is multiplied by each value; every account's log-odds move by
+  # the same amount, so the ranking is kept and every PD stays between 0 and 1 (ADR-018).
+  default_rate_multiplier_grid: [1.0, 1.25, 1.5, 2.0]
+  adverse: {ccf: 1.0, lgd: 0.70}   # ASSUMPTION: CCF and LGD of the combined adverse scenario
+drift:
+  # SIMULATION: declared scenarios, not observed drift (ADR-003, ADR-018).
+  # Mix scenarios resample real training accounts so that one segment's share is multiplied by
+  # share_multiplier; the link between features and default does not change.
+  mix:
+    late_aug: 2.0          # accounts with a delay code in August
+    low_limit: 2.0         # LIMIT_BAL at or below its 20th percentile in train (ties: 25.8%)
+    high_utilisation: 2.0  # September utilisation above its 80th percentile in train
+  # Outcome scenarios keep every feature and turn some non-defaults into defaults.
+  outcome:
+    # Every account's odds of default multiplied by the value, with the out-of-fold LightGBM PD
+    # taken as the account's risk (a proxy: the true risk is unknown).
+    by_risk: [1.25, 1.5, 2.0]
+    # One probability for every non-default of the segment: the segment's odds are multiplied, not
+    # each account's (label noise unrelated to risk), shown as a contrast.
+    at_random:
+      all_accounts: [1.5]
+      current_aug: [1.5]   # accounts without a delay code in August

@@ -1,0 +1,447 @@
+{
+  "metrics": {
+    "band_shares": {
+      "lightgbm": {
+        "test": [
+          0.0975,
+          0.107,
+          0.157,
+          0.0735,
+          0.10616666666666667,
+          0.21566666666666667,
+          0.24316666666666667
+        ],
+        "train": [
+          0.10295833333333333,
+          0.11033333333333334,
+          0.15120833333333333,
+          0.076,
+          0.11204166666666666,
+          0.19829166666666667,
+          0.24916666666666668
+        ]
+      },
+      "scorecard": {
+        "test": [
+          0.09483333333333334,
+          0.0945,
+          0.10216666666666667,
+          0.08883333333333333,
+          0.17433333333333334,
+          0.3445,
+          0.10083333333333333
+        ],
+        "train": [
+          0.10166666666666667,
+          0.09516666666666666,
+          0.09875,
+          0.09645833333333333,
+          0.17416666666666666,
+          0.3363333333333333,
+          0.09745833333333333
+        ]
+      }
+    },
+    "card": {
+      "band_edges": [
+        501,
+        556,
+        601,
+        612,
+        627,
+        658
+      ],
+      "bins": [
+        {
+          "feature": "N_DELAY_MONTHS",
+          "is_missing": false,
+          "lower": null,
+          "points": 149,
+          "points_exact": 148.67830961402944,
+          "upper": 0.5
+        },
+        {
+          "feature": "N_DELAY_MONTHS",
+          "is_missing": false,
+          "lower": 0.5,
+          "points": 93,
+          "points_exact": 92.94341918412651,
+          "upper": 1.5
+        },
+        {
+          "feature": "N_DELAY_MONTHS",
+          "is_missing": false,
+          "lower": 1.5,
+          "points": 62,
+          "points_exact": 61.60988354563046,
+          "upper": 2.5
+        },
+        {
+          "feature": "N_DELAY_MONTHS",
+          "is_missing": false,
+          "lower": 2.5,
+          "points": 20,
+          "points_exact": 19.574094379483086,
+          "upper": null
+        },
+        {
+          "feature": "PAY_RATIO_1",
+          "is_missing": false,
+          "lower": null,
+          "points": 100,
+          "points_exact": 99.85321810960589,
+          "upper": 0.02390606515109539
+        },
+        {
+          "feature": "PAY_RATIO_1",
+          "is_missing": false,
+          "lower": 0.02390606515109539,
+          "points": 119,
+          "points_exact": 118.78611149183916,
+          "upper": 0.2939304709434509
+        },
+        {
+          "feature": "PAY_RATIO_1",
+          "is_missing": false,
+          "lower": 0.2939304709434509,
+          "points": 123,
+          "points_exact": 123.19138719114,
+          "upper": 0.9945659637451172
+        },
+        {
+          "feature": "PAY_RATIO_1",
+          "is_missing": false,
+          "lower": 0.9945659637451172,
+          "points": 123,
+          "points_exact": 123.41532902910298,
+          "upper": 1.0000468492507935
+        },
+        {
+          "feature": "PAY_RATIO_1",
+          "is_missing": false,
+          "lower": 1.0000468492507935,
+          "points": 131,
+          "points_exact": 131.45713153340907,
+          "upper": null
+        },
+        {
+          "feature": "PAY_RATIO_1",
+          "is_missing": true,
+          "lower": null,
+          "points": 117,
+          "points_exact": 117.16932189421553,
+          "upper": null
+        },
+        {
+          "feature": "PAY_RATIO_MEAN",
+          "is_missing": false,
+          "lower": null,
+          "points": 92,
+          "points_exact": 91.97728364361359,
+          "upper": 0.035283831879496574
+        },
+        {
+          "feature": "PAY_RATIO_MEAN",
+          "is_missing": false,
+          "lower": 0.035283831879496574,
+          "points": 114,
+          "points_exact": 114.1449022317524,
+          "upper": 0.08620031177997589
+        },
+        {
+          "feature": "PAY_RATIO_MEAN",
+          "is_missing": false,
+          "lower": 0.08620031177997589,
+          "points": 119,
+          "points_exact": 118.86894369849186,
+          "upper": 0.1527896150946617
+        },
+        {
+          "feature": "PAY_RATIO_MEAN",
+          "is_missing": false,
+          "lower": 0.1527896150946617,
+          "points": 124,
+          "points_exact": 124.40507358143645,
+          "upper": 0.25000281631946564
+        },
+        {
+          "feature": "PAY_RATIO_MEAN",
+          "is_missing": false,
+          "lower": 0.25000281631946564,
+          "points": 125,
+          "points_exact": 124.59841105448032,
+          "upper": 0.8012284636497498
+        },
+        {
+          "feature": "PAY_RATIO_MEAN",
+          "is_missing": false,
+          "lower": 0.8012284636497498,
+          "points": 128,
+          "points_exact": 128.18850918643633,
+          "upper": 1.000006079673767
+        },
+        {
+          "feature": "PAY_RATIO_MEAN",
+          "is_missing": false,
+          "lower": 1.000006079673767,
+          "points": 139,
+          "points_exact": 138.57481101158518,
+          "upper": null
+        },
+        {
+          "feature": "PAY_RATIO_MEAN",
+          "is_missing": true,
+          "lower": null,
+          "points": 107,
+          "points_exact": 107.02956047751177,
+          "upper": null
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": null,
+          "points": 97,
+          "points_exact": 97.37151082884263,
+          "upper": 25000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 25000.0,
+          "points": 98,
+          "points_exact": 97.84914742308388,
+          "upper": 45000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 45000.0,
+          "points": 110,
+          "points_exact": 109.69869591089642,
+          "upper": 75000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 75000.0,
+          "points": 114,
+          "points_exact": 113.92187801955663,
+          "upper": 105000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 105000.0,
+          "points": 117,
+          "points_exact": 116.51136816643965,
+          "upper": 145000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 145000.0,
+          "points": 125,
+          "points_exact": 124.63284788858991,
+          "upper": 165000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 165000.0,
+          "points": 127,
+          "points_exact": 126.51768021902278,
+          "upper": 205000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 205000.0,
+          "points": 129,
+          "points_exact": 129.16377744429738,
+          "upper": 265000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 265000.0,
+          "points": 135,
+          "points_exact": 135.11817018717554,
+          "upper": 385000.0
+        },
+        {
+          "feature": "LIMIT_BAL",
+          "is_missing": false,
+          "lower": 385000.0,
+          "points": 140,
+          "points_exact": 140.3315800732846,
+          "upper": null
+        },
+        {
+          "feature": "PAY_RATIO_4",
+          "is_missing": false,
+          "lower": null,
+          "points": 110,
+          "points_exact": 109.75724815856954,
+          "upper": 0.00031304178992286325
+        },
+        {
+          "feature": "PAY_RATIO_4",
+          "is_missing": false,
+          "lower": 0.00031304178992286325,
+          "points": 118,
+          "points_exact": 117.84775605813681,
+          "upper": 0.15012329816818237
+        },
+        {
+          "feature": "PAY_RATIO_4",
+          "is_missing": false,
+          "lower": 0.15012329816818237,
+          "points": 122,
+          "points_exact": 121.95281157578788,
+          "upper": 1.000022828578949
+        },
+        {
+          "feature": "PAY_RATIO_4",
+          "is_missing": false,
+          "lower": 1.000022828578949,
+          "points": 126,
+          "points_exact": 126.07638626301544,
+          "upper": null
+        },
+        {
+          "feature": "PAY_RATIO_4",
+          "is_missing": true,
+          "lower": null,
+          "points": 117,
+          "points_exact": 116.93633796698134,
+          "upper": null
+        }
+      ],
+      "scaling": {
+        "base_odds": 4,
+        "base_score": 600,
+        "pdo": 50
+      }
+    },
+    "csi": [
+      {
+        "csi": 0.0038668988776459287,
+        "feature": "UTIL_4"
+      },
+      {
+        "csi": 0.003175433612715068,
+        "feature": "UTIL_MAX"
+      },
+      {
+        "csi": 0.0029966211904219387,
+        "feature": "PAY_RATIO_1"
+      },
+      {
+        "csi": 0.002505579867673099,
+        "feature": "MAX_DELAY"
+      },
+      {
+        "csi": 0.0024793078987268608,
+        "feature": "UTIL_1"
+      },
+      {
+        "csi": 0.0024095049093256853,
+        "feature": "UTIL_3"
+      },
+      {
+        "csi": 0.002404092350474141,
+        "feature": "PAY_RATIO_4"
+      },
+      {
+        "csi": 0.0020462859282075405,
+        "feature": "UTIL_MEAN"
+      },
+      {
+        "csi": 0.001961901979356408,
+        "feature": "PAY_RATIO_2"
+      },
+      {
+        "csi": 0.0019073236018167898,
+        "feature": "UTIL_TREND"
+      },
+      {
+        "csi": 0.0018197081500252506,
+        "feature": "PAY_RATIO_3"
+      },
+      {
+        "csi": 0.0017964664294675466,
+        "feature": "PAY_RATIO_MEAN"
+      },
+      {
+        "csi": 0.0016400385798602598,
+        "feature": "LIMIT_BAL"
+      },
+      {
+        "csi": 0.0015669536029865817,
+        "feature": "UTIL_5"
+      },
+      {
+        "csi": 0.0014828565268256517,
+        "feature": "UTIL_2"
+      },
+      {
+        "csi": 0.0014421289567379026,
+        "feature": "PAY_RATIO_5"
+      },
+      {
+        "csi": 0.0013319146997250524,
+        "feature": "N_DELAY_MONTHS"
+      },
+      {
+        "csi": 0.0008531487173524776,
+        "feature": "UTIL_6"
+      },
+      {
+        "csi": 0.0007711614930054015,
+        "feature": "MONTHS_SINCE_DELAY"
+      },
+      {
+        "csi": 0.00017228647706191383,
+        "feature": "INACTIVE"
+      }
+    ],
+    "csi_max": 0.0038668988776459287,
+    "gbm_fingerprint": "89ff33a9c0c113e718b2a7cf45f4c267505ae1f7102c6fc2dd710ce3d4f8e88b",
+    "mean_pd": {
+      "lightgbm": {
+        "test": 0.21776039415583076,
+        "train": 0.22120830396752372
+      },
+      "logistic": {
+        "test": 0.21757641145904855,
+        "train": 0.22120833333333326
+      }
+    },
+    "n_test_rows": 6000,
+    "n_train_rows": 24000,
+    "psi": {
+      "band_lightgbm": 0.002622990281878758,
+      "band_scorecard": 0.0015352545873701848,
+      "pd_lightgbm": 0.0015198089624777003,
+      "pd_logistic": 0.0020524031040798497,
+      "scorecard_points": 0.0019079263285926029
+    }
+  },
+  "provenance": {
+    "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
+    "git_sha": "5afe64937096f05280d555e72b732fe309ab9b7e",
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.5.4",
+      "optbinning": "1.0.0",
+      "pandas": "3.1.1",
+      "python": "3.13.14",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "seed": 20261004,
+    "uncommitted_code_changes": false
+  }
+}

@@ -1,0 +1,881 @@
+{
+  "metrics": {
+    "SIMULATION": "drift scenarios are declared, not observed (ADR-003)",
+    "development_auc": {
+      "lightgbm": 0.7441938805137158,
+      "logistic": 0.7177399979133435
+    },
+    "low_limit_cut_off": {
+      "limit": 50000.0,
+      "share_at_cut_off": 0.11383333333333333
+    },
+    "monthly_csi": [
+      {
+        "csi": 0.003705167240856329,
+        "from_month": 6,
+        "to_month": 5,
+        "variable": "UTIL"
+      },
+      {
+        "csi": 0.010762926200247132,
+        "from_month": 5,
+        "to_month": 4,
+        "variable": "UTIL"
+      },
+      {
+        "csi": 0.016251277083051168,
+        "from_month": 4,
+        "to_month": 3,
+        "variable": "UTIL"
+      },
+      {
+        "csi": 0.003917504537675547,
+        "from_month": 3,
+        "to_month": 2,
+        "variable": "UTIL"
+      },
+      {
+        "csi": 0.00362562158229713,
+        "from_month": 2,
+        "to_month": 1,
+        "variable": "UTIL"
+      },
+      {
+        "csi": 0.02493399780418435,
+        "from_month": 5,
+        "to_month": 4,
+        "variable": "PAY_RATIO"
+      },
+      {
+        "csi": 0.024782116332182164,
+        "from_month": 4,
+        "to_month": 3,
+        "variable": "PAY_RATIO"
+      },
+      {
+        "csi": 0.07817439824776841,
+        "from_month": 3,
+        "to_month": 2,
+        "variable": "PAY_RATIO"
+      },
+      {
+        "csi": 0.0024073243222758555,
+        "from_month": 2,
+        "to_month": 1,
+        "variable": "PAY_RATIO"
+      },
+      {
+        "csi": 0.003225933257852763,
+        "from_month": 6,
+        "to_month": 5,
+        "variable": "BILL_AMT"
+      },
+      {
+        "csi": 0.0032000425313107447,
+        "from_month": 5,
+        "to_month": 4,
+        "variable": "BILL_AMT"
+      },
+      {
+        "csi": 0.004928347636938498,
+        "from_month": 4,
+        "to_month": 3,
+        "variable": "BILL_AMT"
+      },
+      {
+        "csi": 0.0023984448237277063,
+        "from_month": 3,
+        "to_month": 2,
+        "variable": "BILL_AMT"
+      },
+      {
+        "csi": 0.002741930262688605,
+        "from_month": 2,
+        "to_month": 1,
+        "variable": "BILL_AMT"
+      },
+      {
+        "csi": 0.0010532057573424446,
+        "from_month": 6,
+        "to_month": 5,
+        "variable": "PAY_AMT"
+      },
+      {
+        "csi": 0.00040775338808006115,
+        "from_month": 5,
+        "to_month": 4,
+        "variable": "PAY_AMT"
+      },
+      {
+        "csi": 0.019462772634629054,
+        "from_month": 4,
+        "to_month": 3,
+        "variable": "PAY_AMT"
+      },
+      {
+        "csi": 0.03922365975543704,
+        "from_month": 3,
+        "to_month": 2,
+        "variable": "PAY_AMT"
+      },
+      {
+        "csi": 0.0032552094799302932,
+        "from_month": 2,
+        "to_month": 1,
+        "variable": "PAY_AMT"
+      }
+    ],
+    "monthly_csi_max": {
+      "BILL_AMT": 0.004928347636938498,
+      "PAY_AMT": 0.03922365975543704,
+      "PAY_RATIO": 0.07817439824776841,
+      "UTIL": 0.016251277083051168
+    },
+    "n_accounts": 24000,
+    "n_boot": 1000,
+    "rules": {
+      "auc_drop": 0.03,
+      "calibration_z": 1.96,
+      "psi_action": 0.25,
+      "psi_watch": 0.1
+    },
+    "scenario_settings": {
+      "mix": {
+        "high_utilisation": 2.0,
+        "late_aug": 2.0,
+        "low_limit": 2.0
+      },
+      "outcome": {
+        "at_random": {
+          "all_accounts": [
+            1.5
+          ],
+          "current_aug": [
+            1.5
+          ]
+        },
+        "by_risk": [
+          1.25,
+          1.5,
+          2.0
+        ]
+      }
+    },
+    "scenarios": [
+      {
+        "csi_top": [
+          {
+            "csi": 0.0,
+            "feature": "LIMIT_BAL"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_1"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_2"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_3"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_4"
+          }
+        ],
+        "kind": "none",
+        "lightgbm": {
+          "auc": 0.7441938805137158,
+          "auc_ci": [
+            0.736104582915005,
+            0.7520711706851645
+          ],
+          "calibration": {
+            "expected": 5308.097845910955,
+            "lower": 0.9785685305696902,
+            "observed": 5309.0,
+            "ratio": 1.0001699580744805,
+            "upper": 1.0217713855792707
+          },
+          "default_rate": 0.22120833333333334,
+          "flags": {
+            "auc": "ok",
+            "calibration": "ok",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2211707435796231,
+          "psi_pd": 0.0
+        },
+        "logistic": {
+          "auc": 0.7177399979133435,
+          "auc_ci": [
+            0.7098574716595388,
+            0.725911185064758
+          ],
+          "calibration": {
+            "expected": 5312.766915544911,
+            "lower": 0.9773172001130214,
+            "observed": 5309.0,
+            "ratio": 0.999290969168271,
+            "upper": 1.0212647382235205
+          },
+          "default_rate": 0.22120833333333334,
+          "flags": {
+            "auc": "ok",
+            "calibration": "ok",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.22136528814770462,
+          "psi_pd": 0.0
+        },
+        "n": 24000,
+        "psi_band": 0.0,
+        "scenario": "development"
+      },
+      {
+        "csi_top": [
+          {
+            "csi": 0.13216718259953922,
+            "feature": "MONTHS_SINCE_DELAY"
+          },
+          {
+            "csi": 0.0920891892378258,
+            "feature": "N_DELAY_MONTHS"
+          },
+          {
+            "csi": 0.0837201095771344,
+            "feature": "MAX_DELAY"
+          },
+          {
+            "csi": 0.07107512574613473,
+            "feature": "PAY_RATIO_1"
+          },
+          {
+            "csi": 0.022074010170981803,
+            "feature": "PAY_RATIO_MEAN"
+          }
+        ],
+        "kind": "mix",
+        "lightgbm": {
+          "auc": 0.7747007411330171,
+          "auc_ci": [
+            0.7650495633051246,
+            0.7852365341802366
+          ],
+          "calibration": {
+            "expected": 6764.093969555372,
+            "lower": 0.9672733847704296,
+            "observed": 6727.0,
+            "ratio": 0.9945160475708457,
+            "upper": 1.0217587103712618
+          },
+          "default_rate": 0.28029166666666666,
+          "flags": {
+            "auc": "ok",
+            "calibration": "ok",
+            "csi_max": "watch",
+            "psi_score": "watch"
+          },
+          "mean_pd": 0.2818372487314738,
+          "psi_pd": 0.10169841219190597
+        },
+        "logistic": {
+          "auc": 0.7554100408956559,
+          "auc_ci": [
+            0.7450277381911669,
+            0.7664956474114542
+          ],
+          "calibration": {
+            "expected": 6585.536720939868,
+            "lower": 0.9931291203778225,
+            "observed": 6727.0,
+            "ratio": 1.0214809035397714,
+            "upper": 1.0498326867017203
+          },
+          "default_rate": 0.28029166666666666,
+          "flags": {
+            "auc": "ok",
+            "calibration": "ok",
+            "csi_max": "watch",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2743973633724945,
+          "psi_pd": 0.09281596678937265
+        },
+        "n": 24000,
+        "psi_band": 0.1030256167521673,
+        "scenario": "mix_late_aug",
+        "segment_share": {
+          "after": 0.29791666666666666,
+          "before": 0.14895833333333333
+        }
+      },
+      {
+        "csi_top": [
+          {
+            "csi": 0.2611074017590331,
+            "feature": "LIMIT_BAL"
+          },
+          {
+            "csi": 0.045347854130003085,
+            "feature": "UTIL_MAX"
+          },
+          {
+            "csi": 0.04190819836025034,
+            "feature": "UTIL_MEAN"
+          },
+          {
+            "csi": 0.04165389913570895,
+            "feature": "PAY_RATIO_1"
+          },
+          {
+            "csi": 0.04030569848718282,
+            "feature": "UTIL_1"
+          }
+        ],
+        "kind": "mix",
+        "lightgbm": {
+          "auc": 0.7425438708756785,
+          "auc_ci": [
+            0.7315084228712516,
+            0.7534648171577808
+          ],
+          "calibration": {
+            "expected": 6140.003231560022,
+            "lower": 0.9638177623681393,
+            "observed": 6107.0,
+            "ratio": 0.9946248836824086,
+            "upper": 1.0254320049966779
+          },
+          "default_rate": 0.25445833333333334,
+          "flags": {
+            "auc": "ok",
+            "calibration": "ok",
+            "csi_max": "action",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.25583346798166756,
+          "psi_pd": 0.08127578643157572
+        },
+        "logistic": {
+          "auc": 0.7268426587753039,
+          "auc_ci": [
+            0.715541912640186,
+            0.7376949833343118
+          ],
+          "calibration": {
+            "expected": 6107.712794567313,
+            "lower": 0.9687688540556095,
+            "observed": 6107.0,
+            "ratio": 0.9998832959912675,
+            "upper": 1.0309977379269255
+          },
+          "default_rate": 0.25445833333333334,
+          "flags": {
+            "auc": "ok",
+            "calibration": "ok",
+            "csi_max": "action",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2544880331069714,
+          "psi_pd": 0.09070355845257759
+        },
+        "n": 24000,
+        "psi_band": 0.07456616170642635,
+        "scenario": "mix_low_limit",
+        "segment_share": {
+          "after": 0.51575,
+          "before": 0.257875
+        }
+      },
+      {
+        "csi_top": [
+          {
+            "csi": 0.19650517047181837,
+            "feature": "UTIL_1"
+          },
+          {
+            "csi": 0.14408178244083103,
+            "feature": "UTIL_MAX"
+          },
+          {
+            "csi": 0.1373237162281436,
+            "feature": "UTIL_2"
+          },
+          {
+            "csi": 0.10232587464373526,
+            "feature": "UTIL_3"
+          },
+          {
+            "csi": 0.09204941609185008,
+            "feature": "UTIL_MEAN"
+          }
+        ],
+        "kind": "mix",
+        "lightgbm": {
+          "auc": 0.7294617351317779,
+          "auc_ci": [
+            0.7182218584053626,
+            0.7406651597475526
+          ],
+          "calibration": {
+            "expected": 5629.8918758162035,
+            "lower": 0.9496552203724044,
+            "observed": 5526.0,
+            "ratio": 0.9815463816876339,
+            "upper": 1.0134375430028633
+          },
+          "default_rate": 0.23025,
+          "flags": {
+            "auc": "ok",
+            "calibration": "ok",
+            "csi_max": "watch",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2345788281590085,
+          "psi_pd": 0.04429326909779563
+        },
+        "logistic": {
+          "auc": 0.7078899384217379,
+          "auc_ci": [
+            0.696507530106467,
+            0.7197589550989548
+          ],
+          "calibration": {
+            "expected": 5516.913731817929,
+            "lower": 0.9690872877284892,
+            "observed": 5526.0,
+            "ratio": 1.001646983915965,
+            "upper": 1.0342066801034409
+          },
+          "default_rate": 0.23025,
+          "flags": {
+            "auc": "ok",
+            "calibration": "ok",
+            "csi_max": "watch",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.22987140549241372,
+          "psi_pd": 0.02861824774588592
+        },
+        "n": 24000,
+        "psi_band": 0.0422312738879377,
+        "scenario": "mix_high_utilisation",
+        "segment_share": {
+          "after": 0.4,
+          "before": 0.2
+        }
+      },
+      {
+        "csi_top": [
+          {
+            "csi": 0.0,
+            "feature": "LIMIT_BAL"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_1"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_2"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_3"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_4"
+          }
+        ],
+        "kind": "outcome_by_risk",
+        "lightgbm": {
+          "auc": 0.7410370972566214,
+          "auc_ci": [
+            0.7336955932610713,
+            0.7484890339998942
+          ],
+          "calibration": {
+            "expected": 5308.097845910955,
+            "lower": 1.135121786391859,
+            "observed": 6140.0,
+            "ratio": 1.1567232138966492,
+            "upper": 1.1783246414014394
+          },
+          "default_rate": 0.25583333333333336,
+          "flags": {
+            "auc": "ok",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2211707435796231,
+          "psi_pd": 0.0
+        },
+        "logistic": {
+          "auc": 0.7157189650958778,
+          "auc_ci": [
+            0.7076818950398187,
+            0.7232277353124039
+          ],
+          "calibration": {
+            "expected": 5312.766915544911,
+            "lower": 1.1337328707438057,
+            "observed": 6140.0,
+            "ratio": 1.1557066397990552,
+            "upper": 1.1776804088543047
+          },
+          "default_rate": 0.25583333333333336,
+          "flags": {
+            "auc": "ok",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.22136528814770462,
+          "psi_pd": 0.0
+        },
+        "n": 24000,
+        "odds_multiplier": 1.25,
+        "psi_band": 0.0,
+        "scenario": "by_risk_x1.25"
+      },
+      {
+        "csi_top": [
+          {
+            "csi": 0.0,
+            "feature": "LIMIT_BAL"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_1"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_2"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_3"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_4"
+          }
+        ],
+        "kind": "outcome_by_risk",
+        "lightgbm": {
+          "auc": 0.7399086064165025,
+          "auc_ci": [
+            0.732293479073902,
+            0.7472813405901281
+          ],
+          "calibration": {
+            "expected": 5308.097845910955,
+            "lower": 1.2756617729662727,
+            "observed": 6886.0,
+            "ratio": 1.297263200471063,
+            "upper": 1.3188646279758531
+          },
+          "default_rate": 0.28691666666666665,
+          "flags": {
+            "auc": "ok",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2211707435796231,
+          "psi_pd": 0.0
+        },
+        "logistic": {
+          "auc": 0.7138734303334516,
+          "auc_ci": [
+            0.7061817017054152,
+            0.7215705967151775
+          ],
+          "calibration": {
+            "expected": 5312.766915544911,
+            "lower": 1.27414934522102,
+            "observed": 6886.0,
+            "ratio": 1.2961231142762695,
+            "upper": 1.318096883331519
+          },
+          "default_rate": 0.28691666666666665,
+          "flags": {
+            "auc": "ok",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.22136528814770462,
+          "psi_pd": 0.0
+        },
+        "n": 24000,
+        "odds_multiplier": 1.5,
+        "psi_band": 0.0,
+        "scenario": "by_risk_x1.5"
+      },
+      {
+        "csi_top": [
+          {
+            "csi": 0.0,
+            "feature": "LIMIT_BAL"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_1"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_2"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_3"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_4"
+          }
+        ],
+        "kind": "outcome_by_risk",
+        "lightgbm": {
+          "auc": 0.7326033469205311,
+          "auc_ci": [
+            0.7256358042391543,
+            0.7391338992308589
+          ],
+          "calibration": {
+            "expected": 5308.097845910955,
+            "lower": 1.4857181872162342,
+            "observed": 8001.0,
+            "ratio": 1.5073196147210244,
+            "upper": 1.5289210422258146
+          },
+          "default_rate": 0.333375,
+          "flags": {
+            "auc": "ok",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2211707435796231,
+          "psi_pd": 0.0
+        },
+        "logistic": {
+          "auc": 0.7072801052065505,
+          "auc_ci": [
+            0.7003026836208853,
+            0.7139600423667526
+          ],
+          "calibration": {
+            "expected": 5312.766915544911,
+            "lower": 1.4840211535884378,
+            "observed": 8001.0,
+            "ratio": 1.5059949226436873,
+            "upper": 1.5279686916989368
+          },
+          "default_rate": 0.333375,
+          "flags": {
+            "auc": "ok",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.22136528814770462,
+          "psi_pd": 0.0
+        },
+        "n": 24000,
+        "odds_multiplier": 2.0,
+        "psi_band": 0.0,
+        "scenario": "by_risk_x2.0"
+      },
+      {
+        "csi_top": [
+          {
+            "csi": 0.0,
+            "feature": "LIMIT_BAL"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_1"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_2"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_3"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_4"
+          }
+        ],
+        "kind": "outcome_at_random",
+        "lightgbm": {
+          "auc": 0.6838698001010868,
+          "auc_ci": [
+            0.6759154014722152,
+            0.6914840972472115
+          ],
+          "calibration": {
+            "expected": 5308.097845910955,
+            "lower": 1.3242667549182818,
+            "observed": 7144.0,
+            "ratio": 1.345868182423072,
+            "upper": 1.3674696099278623
+          },
+          "default_rate": 0.2976666666666667,
+          "flags": {
+            "auc": "review",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2211707435796231,
+          "psi_pd": 0.0
+        },
+        "logistic": {
+          "auc": 0.6649783625981969,
+          "auc_ci": [
+            0.6570662920947324,
+            0.6731051813337544
+          ],
+          "calibration": {
+            "expected": 5312.766915544911,
+            "lower": 1.3227116111930324,
+            "observed": 7144.0,
+            "ratio": 1.3446853802482819,
+            "upper": 1.3666591493035314
+          },
+          "default_rate": 0.2976666666666667,
+          "flags": {
+            "auc": "review",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.22136528814770462,
+          "psi_pd": 0.0
+        },
+        "n": 24000,
+        "odds_multiplier": 1.5,
+        "psi_band": 0.0,
+        "scenario": "at_random_all_accounts_x1.5",
+        "segment_default_rate": {
+          "after": 0.2976666666666667,
+          "before": 0.22120833333333334
+        }
+      },
+      {
+        "csi_top": [
+          {
+            "csi": 0.0,
+            "feature": "LIMIT_BAL"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_1"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_2"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_3"
+          },
+          {
+            "csi": 0.0,
+            "feature": "UTIL_4"
+          }
+        ],
+        "kind": "outcome_at_random",
+        "lightgbm": {
+          "auc": 0.6836047676839577,
+          "auc_ci": [
+            0.6752770102224989,
+            0.6914221726889908
+          ],
+          "calibration": {
+            "expected": 5308.097845910955,
+            "lower": 1.2229121801501388,
+            "observed": 6606.0,
+            "ratio": 1.244513607654929,
+            "upper": 1.2661150351597192
+          },
+          "default_rate": 0.27525,
+          "flags": {
+            "auc": "review",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.2211707435796231,
+          "psi_pd": 0.0
+        },
+        "logistic": {
+          "auc": 0.6652539010480019,
+          "auc_ci": [
+            0.6573790008459337,
+            0.6731303323216465
+          ],
+          "calibration": {
+            "expected": 5312.766915544911,
+            "lower": 1.2214461108327894,
+            "observed": 6606.0,
+            "ratio": 1.243419879888039,
+            "upper": 1.2653936489432884
+          },
+          "default_rate": 0.27525,
+          "flags": {
+            "auc": "review",
+            "calibration": "recalibrate",
+            "csi_max": "ok",
+            "psi_score": "ok"
+          },
+          "mean_pd": 0.22136528814770462,
+          "psi_pd": 0.0
+        },
+        "n": 24000,
+        "odds_multiplier": 1.5,
+        "psi_band": 0.0,
+        "scenario": "at_random_current_aug_x1.5",
+        "segment_default_rate": {
+          "after": 0.2258017135862913,
+          "before": 0.16230110159118727
+        }
+      }
+    ],
+    "segment_shares": {
+      "current_aug": 0.8510416666666667,
+      "high_utilisation": 0.2,
+      "late_aug": 0.14895833333333333,
+      "low_limit": 0.257875
+    }
+  },
+  "provenance": {
+    "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
+    "git_sha": "5afe64937096f05280d555e72b732fe309ab9b7e",
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.5.4",
+      "optbinning": "1.0.0",
+      "pandas": "3.1.1",
+      "python": "3.13.14",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "seed": 20261004,
+    "uncommitted_code_changes": false
+  }
+}

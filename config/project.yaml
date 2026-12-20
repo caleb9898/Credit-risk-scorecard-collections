@@ -14,3 +14,8 @@ scorecard:                 # ADR-014
   initial_bands: 10        # equal-size bands before merging
   min_band_share: 0.05     # smallest share of accounts in a band
   max_band_p_value: 0.05   # neighbouring bands with a larger p-value are merged
+monitoring:                # ADR-018; rules of practice, no citation
+  psi_watch: 0.10          # PSI or CSI from here: review
+  psi_action: 0.25         # PSI or CSI from here: consider redevelopment
+  auc_drop: 0.03           # fall in AUC against development that triggers a review
+  calibration_z: 1.96      # observed / expected defaults: interval at this z must include 1
