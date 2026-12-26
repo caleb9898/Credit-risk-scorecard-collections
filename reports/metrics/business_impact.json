@@ -108,12 +108,24 @@
       "lightgbm": {
         "by_capacity": [
           {
+            "cost_by_ratio": {
+              "10": 1.6264166666666666,
+              "2": 0.35541666666666666,
+              "20": 3.2151666666666667,
+              "5": 0.8320416666666667
+            },
             "default_rate_unflagged": 0.17652777777777778,
             "default_rate_unflagged_high": 0.18137079058251912,
             "default_rate_unflagged_low": 0.1715758315470899,
             "el_flagged": 60013471.49588986,
             "el_flagged_high": 63480772.935356595,
             "el_flagged_low": 56725315.763607785,
+            "excess_cost_by_ratio": {
+              "10": 0.8775,
+              "2": 0.023125000000000007,
+              "20": 2.435416666666667,
+              "5": 0.2363333333333334
+            },
             "false_positive_rate": 0.04836552351399069,
             "false_positive_rate_high": 0.05158289614466035,
             "false_positive_rate_low": 0.045274067634868416,
@@ -156,12 +168,24 @@
             "threshold": 0.5056982871177591
           },
           {
+            "cost_by_ratio": {
+              "10": 1.2763333333333333,
+              "2": 0.33266666666666667,
+              "20": 2.4559166666666665,
+              "5": 0.6865416666666667
+            },
             "default_rate_unflagged": 0.14744791666666668,
             "default_rate_unflagged_high": 0.152516030292923,
             "default_rate_unflagged_low": 0.1424286523870958,
             "el_flagged": 103896823.61202905,
             "el_flagged_high": 107698189.45209338,
             "el_flagged_low": 100305906.0934871,
+            "excess_cost_by_ratio": {
+              "10": 0.5274166666666666,
+              "2": 0.0003750000000000142,
+              "20": 1.6761666666666666,
+              "5": 0.09083333333333343
+            },
             "false_positive_rate": 0.12423091327376812,
             "false_positive_rate_high": 0.1288218990462603,
             "false_positive_rate_low": 0.11964984497181158,
@@ -204,12 +228,24 @@
             "threshold": 0.3424704704843752
           },
           {
+            "cost_by_ratio": {
+              "10": 1.0985833333333332,
+              "2": 0.35691666666666666,
+              "20": 2.0256666666666665,
+              "5": 0.6350416666666666
+            },
             "default_rate_unflagged": 0.1324404761904762,
             "default_rate_unflagged_high": 0.13736922476565816,
             "default_rate_unflagged_low": 0.12753314590188852,
             "el_flagged": 128401870.27400312,
             "el_flagged_high": 132292079.07636015,
             "el_flagged_low": 124616231.73590854,
+            "excess_cost_by_ratio": {
+              "10": 0.34966666666666657,
+              "2": 0.024625000000000008,
+              "20": 1.2459166666666666,
+              "5": 0.03933333333333333
+            },
             "false_positive_rate": 0.22021293670750627,
             "false_positive_rate_high": 0.22613421458880298,
             "false_positive_rate_low": 0.21427127862392206,
@@ -898,12 +934,24 @@
       "logistic": {
         "by_capacity": [
           {
+            "cost_by_ratio": {
+              "10": 1.6456666666666666,
+              "2": 0.3606666666666667,
+              "20": 3.251916666666667,
+              "5": 0.8425416666666666
+            },
             "default_rate_unflagged": 0.17847222222222223,
             "default_rate_unflagged_high": 0.18359409040846583,
             "default_rate_unflagged_low": 0.1734871885598199,
             "el_flagged": 50312705.71270412,
             "el_flagged_high": 53116444.43399323,
             "el_flagged_low": 47822367.64851465,
+            "excess_cost_by_ratio": {
+              "10": 0.8750416666666666,
+              "2": 0.020500000000000018,
+              "20": 2.473125,
+              "5": 0.19854166666666662
+            },
             "false_positive_rate": 0.05061259429672035,
             "false_positive_rate_high": 0.05374910592760599,
             "false_positive_rate_low": 0.04758599851321123,
@@ -946,12 +994,24 @@
             "threshold": 0.4977655464301501
           },
           {
+            "cost_by_ratio": {
+              "10": 1.30625,
+              "2": 0.34158333333333335,
+              "20": 2.5120833333333334,
+              "5": 0.7033333333333334
+            },
             "default_rate_unflagged": 0.1509256844850065,
             "default_rate_unflagged_high": 0.15595449759399302,
             "default_rate_unflagged_low": 0.14578929412300556,
             "el_flagged": 89143496.14189908,
             "el_flagged_high": 92512962.95508017,
             "el_flagged_low": 85809105.67125328,
+            "excess_cost_by_ratio": {
+              "10": 0.5356249999999999,
+              "2": 0.0014166666666666772,
+              "20": 1.7332916666666667,
+              "5": 0.05933333333333335
+            },
             "false_positive_rate": 0.12893906158043977,
             "false_positive_rate_high": 0.1333589638226665,
             "false_positive_rate_low": 0.12421104167815343,
@@ -994,12 +1054,24 @@
             "threshold": 0.3162120819391983
           },
           {
+            "cost_by_ratio": {
+              "10": 1.141375,
+              "2": 0.36870833333333336,
+              "20": 2.1072083333333333,
+              "5": 0.6584583333333334
+            },
             "default_rate_unflagged": 0.13800904977375567,
             "default_rate_unflagged_high": 0.1430366806917157,
             "default_rate_unflagged_low": 0.133088917509769,
             "el_flagged": 115008098.72525556,
             "el_flagged_high": 118626064.02206658,
             "el_flagged_low": 111657854.87204705,
+            "excess_cost_by_ratio": {
+              "10": 0.37075,
+              "2": 0.028541666666666687,
+              "20": 1.3284166666666666,
+              "5": 0.01445833333333335
+            },
             "false_positive_rate": 0.22540260018190572,
             "false_positive_rate_high": 0.23139133878534685,
             "false_positive_rate_low": 0.21942743787822158,
@@ -1704,7 +1776,7 @@
   },
   "provenance": {
     "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
-    "git_sha": "136f5051db4867d320ae6979447c7791421c9bb7",
+    "git_sha": "ef2387fa7f230f1f6f3c933991ea79336eb8e669",
     "library_versions": {
       "joblib": "1.6.0",
       "lightgbm": "4.7.0",

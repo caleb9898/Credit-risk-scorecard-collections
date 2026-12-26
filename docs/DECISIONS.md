@@ -981,25 +981,32 @@ Decisiones:
   es una decisión. Los resultados de test ya guardados para los puntos de operación de ADR-012
   (`pd_gbm_test.json`) no se leen en este análisis.
 - **Incertidumbre:** intervalos bootstrap del 95% (1,000 réplicas) que remuestrean cuentas con la PD fija.
-  En las tablas de cada punto el umbral queda fijo. Para el punto de costo mínimo, el ahorro, el R implícito
-  y las diferencias entre modelos, el umbral y la tasa de default se recalculan en cada réplica, y los dos
-  modelos usan las mismas cuentas (bootstrap pareado, como pide la comparación de modelos de las normas de
-  rigor).
+  En las tablas de cada punto el umbral queda fijo. El ahorro y la diferencia de costo entre modelos usan
+  el umbral teórico, que es fijo; en cada réplica se recalcula la tasa de default, y con ella la regla sin
+  modelo más barata. Para el punto de costo mínimo, el R implícito y las diferencias entre modelos por
+  capacidad y por meta de recall, el umbral se vuelve a elegir en cada réplica. Los dos modelos usan las
+  mismas cuentas (bootstrap pareado, como pide la comparación de modelos de las normas de rigor).
 
 Resultados (PD LightGBM fuera de fold; R, metas de recall, CCF y LGD son SUPUESTOS):
 - Marcar el 20% de mayor PD captura el 46.7% de los defaults (45.4% a 48.0%); las cuentas que quedan sin
   marcar tienen una tasa de default de 14.7%, frente a 22.1% en toda la cartera.
 - El umbral teórico y el de costo mínimo observado casi coinciden (0.333 frente a 0.349 con R = 2; 0.167
   frente a 0.166 con R = 5), coherente con la calibración de ADR-013 (pendiente 0.961). Con la logística y
-  R = 20, el umbral teórico (0.048) queda fuera del intervalo del observado (0.067 a 0.082).
+  R = 20 los umbrales no se pueden comparar así: ninguna PD logística baja de 0.048, de modo que el umbral
+  teórico marca el 100% y el intervalo del observado no puede bajar de la PD más baja (0.067); en
+  porcentaje marcado, el 100% queda dentro del intervalo del observado (97.7% a 100%).
 - La curva de costo es plana cerca del mínimo: con R = 5, el porcentaje marcado en el costo mínimo tiene un
   intervalo de 46.2% a 57.9%.
 - Ahorro del umbral teórico frente a la mejor regla sin modelo (SIMULACIÓN), por cada 1,000 cuentas: 110.1
   falsas alarmas con R = 2 (101.4 a 119.1), 183.1 con R = 5 (165.8 a 200.5), 29.9 con R = 10 (14.3 a 46.8)
   y −1.0 con R = 20 (−5.2 a 2.4), que no se distingue de cero: con R = 20 conviene marcar el 99.7% de las
   cuentas y el modelo ya no cambia la decisión.
-- Marcar el 20% equivale a suponer R = 1.9 (1.8 a 2.0); el 10%, 1.0; el 30%, 3.5. Si actuar a tiempo vale
-  más, el corte lo fija la capacidad y no el costo.
+- Si la PD está calibrada, marcar el 20% es exactamente el corte teórico con R = 1.9 (1.8 a 2.0); el 10%,
+  con R = 1.0 (0.9 a 1.0); el 30%, con R = 3.5 (3.4 a 3.6). Si actuar a tiempo vale más, el corte lo fija
+  la capacidad y no el costo, y eso tiene un precio (SIMULACIÓN): con R = 5, marcar el 20% en lugar del
+  47.0% que marca el umbral teórico cuesta 90.8 falsas alarmas más por 1,000 cuentas, la mitad del ahorro;
+  con R = 10, marcar el 10%, el 20% o el 30% cuesta más que marcar a todos. Cerca del mínimo, en cambio, la
+  curva es plana y mover un poco el corte cuesta poco.
 - Llegar al 80% de los defaults exige marcar el 55.7% de las cuentas, y solo el 31.8% de las marcadas cae
   en default.
 - Al 10% marcado, la exposición en default capturada va de 32.1% (CCF 0%) a 19.8% (CCF 100%), frente a un
@@ -1007,9 +1014,10 @@ Resultados (PD LightGBM fuera de fold; R, metas de recall, CCF y LGD son SUPUEST
   (28.8%) sigue el mismo patrón. Que el riesgo esté menos concentrado en dinero que en cuentas depende del
   crédito no usado que se suponga girado.
 - LightGBM frente a la logística (pareado): 1.2 puntos más de recall al 20% marcado (0.6 a 1.9); 5.3 puntos
-  menos de cuentas marcadas para llegar al 80% de los defaults (3.8 a 6.7); costo menor con R de 2 a 10
-  (con R = 5, 48.3 falsas alarmas menos por 1,000 cuentas, 36.5 a 59.3) y sin diferencia distinguible con
-  R = 20.
+  menos de cuentas marcadas para llegar al 80% de los defaults (3.8 a 6.7); con el umbral teórico, costo
+  menor con R de 2 a 10 (con R = 5, 48.3 falsas alarmas menos por 1,000 cuentas, 36.5 a 59.3) y sin
+  diferencia distinguible con R = 20. La diferencia de costo mezcla el orden de las cuentas con la
+  calibración de cada modelo.
 
 Limitaciones: R y las metas de recall son supuestos, el ahorro es SIMULACIÓN (cero si la acción no tuviera
 efecto) y los costos ignoran el monto; nada de lo reportado es pérdida evitada; el costo mínimo observado
