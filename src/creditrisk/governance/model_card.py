@@ -169,7 +169,7 @@ def card_values(metrics_dir: Path | None = None) -> dict[str, str]:
         "band_last_rate": _pct(bands[-1]["default_rate"]),
         "band_caveat": (
             "las diferencias entre las bandas "
-            + ", ".join(unclear)
+            + " y entre las bandas ".join(unclear)
             + " no son concluyentes (ADR-014)."
             if unclear
             else "todas las diferencias entre bandas vecinas son significativas (ADR-014)."
