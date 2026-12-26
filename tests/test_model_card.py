@@ -33,12 +33,18 @@ def test_key_numbers_match_the_saved_metrics(card):
     assert f"{gbm['estimate']:.3f} ({gbm['low']:.3f} a {gbm['high']:.3f})" in card
     assert f"{logistic['estimate']:.3f} ({logistic['low']:.3f} a {logistic['high']:.3f})" in card
     assert f"{split['train']['n_rows']:,}" in card and f"{split['test']['n_rows']:,}" in card
+    fairness = _metrics("fairness")
+    married = next(
+        r for r in fairness["models"]["lightgbm"]["groups"]["MARRIAGE"] if r["group"] == "married"
+    )
+    assert f"casados ({married['observed_to_expected']:.2f})" in card
+    assert f"{fairness['proxy_auc']['SEX']['female']['auc']:.3f} para el sexo" in card
 
 
 def test_the_card_names_its_owner_and_makes_no_compliance_claim(card):
     assert "Caleb Samaniego" in card
     text = card.lower()
-    for word in ("cumple con", "conforme a", "aprobado por", "certificado"):
+    for word in ("cumple", "conforme a", "aprobado por", "certificad", "regulación vigente"):
         assert word not in text, word
     assert "no es una evaluación de cumplimiento" in text
 

@@ -105,3 +105,12 @@ def test_the_stability_notebook_runs_only_the_stability_check():
     notebook = dict(_source_code())["notebooks/09_psi_monitoring.ipynb"]
     for name in ("evaluate_on_test", "evaluate_challenger_on_test", "confirm_scorecard_on_test"):
         assert name not in notebook
+
+
+def test_only_the_fairness_notebook_writes_the_model_card():
+    # The card reads saved test results; nothing else may reach them through it.
+    users = _files_using("model_card")
+    assert users <= {
+        "src/creditrisk/governance/model_card.py",
+        "notebooks/11_fairness_audit.ipynb",
+    }

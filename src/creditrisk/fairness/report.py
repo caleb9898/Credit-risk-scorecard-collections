@@ -10,7 +10,14 @@ import pandas as pd
 
 from creditrisk.config import load_config
 from creditrisk.data.schema import TARGET
-from creditrisk.fairness.audit import flag_threshold, group_labels, group_table, proxy_auc, rates
+from creditrisk.fairness.audit import (
+    flag_threshold,
+    group_labels,
+    group_table,
+    holm,
+    proxy_auc,
+    rates,
+)
 from creditrisk.features.engineering import build_features
 from creditrisk.models.evaluation import records
 from creditrisk.models.gbm import load_frozen
@@ -45,6 +52,10 @@ def fairness_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int | None =
                 for share, t in thresholds.items()
                 for name in sorted(pd.unique(labels))
             ]
+        # One family per model: the calibration tests of all its groups, adjusted together.
+        rows = [r for attribute in groups.columns for r in tables[attribute]]
+        for row, adjusted in zip(rows, holm([r["calibration_p"] for r in rows]), strict=True):
+            row["calibration_p_holm"] = adjusted
         models[model] = {
             "thresholds": {str(share): t for share, t in thresholds.items()},
             "overall": rates(y, p, main),
@@ -55,18 +66,22 @@ def fairness_report(train: pd.DataFrame, pds: pd.DataFrame, n_boot: int | None =
     # Can the model inputs tell the groups apart? LightGBM's 20 inputs include the logistic's 5.
     inputs = list(load_frozen().specs)
     X = build_features(train)[inputs]
-    proxy = {
-        attribute: {
-            name: proxy_auc(X, groups[attribute] == name, seed=seed)
-            for name in sorted(pd.unique(groups[attribute]))
+    proxy = {}
+    for attribute in groups.columns:
+        names = sorted(pd.unique(groups[attribute]))
+        if len(names) == 2:
+            names = names[:1]  # the two groups are complements: one check is enough
+        proxy[attribute] = {
+            name: proxy_auc(X, groups[attribute] == name, seed=seed) for name in names
         }
-        for attribute in groups.columns
-    }
+    # Ages by decade before the oldest bands were merged into the last one.
+    decades = group_labels(train, [30, 40, 50, 60])["AGE_BAND"].value_counts().sort_index()
     return {
         "n_accounts": int(len(train)),
         "settings": settings,
         "n_boot": n_boot,
         "group_sizes": {a: groups[a].value_counts().sort_index().to_dict() for a in groups.columns},
+        "age_decade_sizes": decades.to_dict(),
         "models": models,
         "proxy_auc": proxy,
         "proxy_features": inputs,

@@ -42,6 +42,20 @@ def test_made_up_pds_cannot_tell_groups_apart(out):
                     assert r["auc"] == pytest.approx(0.5, abs=0.06)
 
 
+def test_calibration_tests_are_adjusted_for_every_group_of_a_model(out):
+    for model in ("lightgbm", "logistic"):
+        rows = [r for rows in out["models"][model]["groups"].values() for r in rows]
+        assert len(rows) == 13
+        for r in rows:
+            assert r["calibration_p"] <= r["calibration_p_holm"] <= 1
+
+
+def test_proxy_checks_one_group_of_a_binary_attribute(out):
+    assert list(out["proxy_auc"]["SEX"]) == ["female"]
+    assert len(out["proxy_auc"]["EDUCATION"]) == 4
+    assert sum(out["age_decade_sizes"].values()) == out["n_accounts"]
+
+
 def test_the_report_does_not_touch_the_test_set():
     source = inspect.getsource(fairness)
     assert "load_test" not in source and "final_evaluation" not in source

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
@@ -47,10 +48,27 @@ def group_labels(df: pd.DataFrame, age_edges: list[int]) -> pd.DataFrame:
 
 
 def flag_threshold(pd_hat, share: float) -> float:
-    """PD of the last account flagged when the ``share`` of highest-PD accounts is flagged."""
+    """PD of the last account flagged when the ``share`` of highest-PD accounts is flagged.
+
+    Accounts tied at that PD are flagged too (``PD >= threshold``), so with many ties (the
+    logistic PD takes few distinct values) slightly more than ``share`` is flagged.
+    """
     ranked = np.sort(np.asarray(pd_hat, dtype=float))[::-1]
     k = int(round(share * ranked.size))
+    if k == 0:
+        raise ValueError("share is too small to flag any account")
     return float(ranked[k - 1])
+
+
+def holm(p_values) -> list[float]:
+    """Holm-adjusted p-values, in the original order (family-wise error control)."""
+    p = np.asarray(p_values, dtype=float)
+    order = np.argsort(p)
+    m = p.size
+    adjusted = np.maximum.accumulate((m - np.arange(m)) * p[order])
+    out = np.empty(m)
+    out[order] = np.minimum(adjusted, 1.0)
+    return out.tolist()
 
 
 def rates(y, pd_hat, threshold: float) -> dict[str, float]:
@@ -78,8 +96,12 @@ def group_table(
     """One row per group: size, metrics, and the gap to the other accounts, with 95% intervals.
 
     Intervals are percentile bootstrap: the group and the other accounts are resampled separately,
-    each keeping its size. Calibration also gets the +- 1.96 sigma band of
-    ``calibration_check`` (a test of the PD inside the group, as in the monitoring policy).
+    each keeping its size. The threshold and the PDs are held fixed, so the intervals leave out the
+    uncertainty of fitting the model and choosing the threshold.
+
+    Calibration also gets the +- 1.96 sigma band of ``calibration_check`` and the z-score and
+    two-sided p-value of the same test (observed minus expected defaults over sqrt(sum PD(1-PD))).
+    These are nominal: with many groups, adjust them (``holm``).
     """
     y, p = np.asarray(y), np.asarray(pd_hat, dtype=float)
     labels = groups.to_numpy()
@@ -101,6 +123,7 @@ def group_table(
             draws.append([mg[m] for m in METRICS] + [mg[m] - mr[m] for m in METRICS])
         low, high = np.quantile(np.array(draws), [0.025, 0.975], axis=0)
         band = calibration_check(y[inside], p[inside])
+        z = (band["observed"] - band["expected"]) / np.sqrt(np.sum(p[inside] * (1 - p[inside])))
         row = {
             "group": name,
             "n": int(inside.size),
@@ -109,6 +132,8 @@ def group_table(
             "default_rate": point["default_rate"],
             "mean_pd": point["mean_pd"],
             "observed_to_expected_band": [band["lower"], band["upper"]],
+            "calibration_z": float(z),
+            "calibration_p": float(2 * stats.norm.sf(abs(z))),
         }
         for i, m in enumerate(METRICS):
             gap = i + len(METRICS)
@@ -122,14 +147,22 @@ def group_table(
     return pd.DataFrame(rows)
 
 
-def proxy_auc(X: pd.DataFrame, member: pd.Series, seed: int = 0, n_folds: int = 5) -> float:
+def proxy_auc(X: pd.DataFrame, member: pd.Series, seed: int = 0, n_folds: int = 5) -> dict:
     """How well the features predict membership of a group: out-of-fold AUC (0.5 = not at all).
 
-    A gradient-boosting classifier with default settings (it handles missing values) is fitted in
-    stratified folds; the AUC of its out-of-fold probabilities is returned.
+    A gradient-boosting classifier (default settings, no early stopping so the result does not
+    depend on a random validation split; it handles missing values) is fitted in stratified folds.
+    Returns the AUC of all out-of-fold probabilities and the lowest and highest single-fold AUC.
     """
     target = np.asarray(member, dtype=int)
-    folds = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=seed)
-    model = HistGradientBoostingClassifier(random_state=seed)
+    folds = list(
+        StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=seed).split(X, target)
+    )
+    model = HistGradientBoostingClassifier(early_stopping=False, random_state=seed)
     proba = cross_val_predict(model, X, target, cv=folds, method="predict_proba")[:, 1]
-    return float(roc_auc_score(target, proba))
+    by_fold = [roc_auc_score(target[test], proba[test]) for _, test in folds]
+    return {
+        "auc": float(roc_auc_score(target, proba)),
+        "fold_min": float(min(by_fold)),
+        "fold_max": float(max(by_fold)),
+    }
