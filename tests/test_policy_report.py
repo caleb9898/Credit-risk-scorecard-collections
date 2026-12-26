@@ -1,0 +1,80 @@
+"""The Phase 13 report must follow its settings, be consistent with itself and skip the test set."""
+
+import inspect
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from creditrisk.config import load_config
+from creditrisk.data.split import load_train
+from creditrisk.policy import report as policy
+
+
+@pytest.fixture(scope="module")
+def out():
+    train = load_train()
+    rng = np.random.default_rng(0)  # made-up PDs: only the bookkeeping is checked here
+    pds = pd.DataFrame(
+        rng.uniform(0.05, 0.6, (len(train), 2)), train.index, ["lightgbm", "logistic"]
+    )
+    return policy.business_impact_report(train, pds, n_boot=5)
+
+
+def test_every_assumed_value_is_reported(out):
+    assumptions = load_config("assumptions")["policy"]
+    for model in policy.MODELS:
+        result = out["models"][model]
+        assert [r["ratio"] for r in result["by_cost_ratio"]] == assumptions[
+            "cost_ratio_fn_to_fp_grid"
+        ]
+        assert [r["target"] for r in result["by_recall_target"]] == assumptions[
+            "recall_target_grid"
+        ]
+
+
+def test_recall_targets_are_reached(out):
+    for model in policy.MODELS:
+        for row in out["models"][model]["by_recall_target"]:
+            assert row["recall"] >= row["target"]
+
+
+def test_capacities_flag_the_configured_share(out):
+    for model in policy.MODELS:
+        for row in out["models"][model]["by_capacity"]:
+            assert row["flag_rate"] == pytest.approx(row["flag_share"], abs=0.001)
+
+
+def test_lowest_cost_is_never_above_the_theoretical_threshold_cost(out):
+    for model in policy.MODELS:
+        for row in out["models"][model]["by_cost_ratio"]:
+            assert row["min_cost"]["cost"] <= row["bayes"]["cost"] + 1e-12
+            assert row["min_cost"]["cost"] <= min(row["cost_flag_none"], row["cost_flag_all"])
+
+
+def test_shares_of_loss_do_not_depend_on_lgd_and_grow_with_capacity(out):
+    for model in policy.MODELS:
+        shares = [r["share_el"] for r in out["models"][model]["by_capacity"]]
+        assert shares == sorted(shares)
+        reference = str(out["ASSUMPTIONS"]["ccf_reference"])
+        for row in out["models"][model]["by_capacity"]:
+            assert row["share_el_by_ccf"][reference] == pytest.approx(row["share_el"])
+
+
+def test_report_does_not_touch_the_test_set():
+    source = inspect.getsource(policy)
+    for name in ("load_test", "final_evaluation", "_test"):
+        assert name not in source
+
+
+def test_report_can_be_saved_as_strict_json(out):
+    # save_metrics refuses NaN and infinity; undefined rates must already be None.
+    json.dumps(out, allow_nan=False, default=lambda v: v.item())
+
+
+def test_saving_is_measured_against_the_cheaper_trivial_policy(out):
+    for model in policy.MODELS:
+        for row in out["models"][model]["by_cost_ratio"]:
+            trivial = min(row["cost_flag_none"], row["cost_flag_all"])
+            assert row["saving_at_bayes"] == pytest.approx(trivial - row["bayes"]["cost"])

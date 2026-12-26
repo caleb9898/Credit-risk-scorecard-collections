@@ -43,6 +43,8 @@ collections:
     current_by_band: {1: call, 2: call, 3: reminder, 4: reminder, 5: none, 6: none, 7: none}
 policy:
   cost_ratio_fn_to_fp_grid: [2, 5, 10, 20]    # cost of missing a defaulter vs a false alarm
+  # ASSUMPTION: shares of the October defaults the preventive action should reach (ADR-020).
+  recall_target_grid: [0.5, 0.6, 0.7, 0.8]
 stress:
   # ASSUMPTION: the portfolio mean PD is multiplied by each value; every account's log-odds move by
   # the same amount, so the ranking is kept and every PD stays between 0 and 1 (ADR-018).

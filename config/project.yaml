@@ -24,3 +24,7 @@ fairness:                  # ADR-019
   flag_shares: [0.1, 0.2, 0.3]   # capacities of ADR-012
   main_flag_share: 0.2     # operating point of the main tables
   n_boot: 1000
+policy:                    # ADR-020
+  flag_shares: [0.1, 0.2, 0.3]   # capacities of ADR-012
+  ratio_curve: [1, 30]     # cost ratios drawn as a continuous curve, one per unit
+  n_boot: 1000
