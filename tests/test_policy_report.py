@@ -103,3 +103,33 @@ def test_model_gaps_match_the_point_estimates(out):
         strict=True,
     ):
         assert gap["estimate"] == pytest.approx(a["recall"] - b["recall"])
+
+    for gap, a, b in zip(
+        gaps["flag_rate_logistic_minus_lightgbm"],
+        logistic["by_recall_target"],
+        lgbm["by_recall_target"],
+        strict=True,
+    ):
+        assert gap["estimate"] == pytest.approx(a["flag_rate"] - b["flag_rate"])
+
+
+def test_capacity_never_costs_less_than_the_lowest_observed_cost(out):
+    for model in policy.MODELS:
+        best = {
+            str(r["ratio"]): r["min_cost"]["cost"] for r in out["models"][model]["by_cost_ratio"]
+        }
+        for row in out["models"][model]["by_capacity"]:
+            for ratio, cost in row["cost_by_ratio"].items():
+                assert cost >= best[ratio] - 1e-12
+
+
+def test_paired_gaps_favour_the_better_model():
+    # Known answer: model "lightgbm" ranks perfectly, "logistic" is noise, so every gap is positive.
+    rng = np.random.default_rng(5)
+    y = (rng.uniform(0, 1, 2000) < 0.25).astype(int)
+    good = np.where(y == 1, rng.uniform(0.6, 0.9, y.size), rng.uniform(0.05, 0.3, y.size))
+    noise = rng.uniform(0.05, 0.9, y.size)
+    statistic = policy._paired_statistic([2, 5], [0.2], [0.5])
+    out = statistic(y, {"lightgbm": good, "logistic": noise})
+    for name in ("gap/cost/2", "gap/cost/5", "gap/recall/0.2", "gap/flag_rate/0.5"):
+        assert out[name] > 0, name

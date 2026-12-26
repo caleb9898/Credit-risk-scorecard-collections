@@ -135,14 +135,22 @@ def business_impact_report(
         by_target = [
             {"target": target, **point(recall_threshold(y, p, target))} for target in targets
         ]
+        bayes_cost = {row["ratio"]: row["bayes"]["cost"] for row in by_ratio}
         by_capacity = []
         for share in shares:
             t = flag_threshold(p, share)
+            capacity_cost = {r: policy_point(y, p, t, ratio=r)["cost"] for r in ratios}
             by_capacity.append(
                 {
                     "flag_share": share,
                     **point(t),
                     "share_pd": float(p[p >= t].sum() / p.sum()),
+                    # Cost of the capacity cut-off for every R, and how much more it costs than
+                    # the theoretical threshold (SIMULATION).
+                    "cost_by_ratio": {str(r): capacity_cost[r] for r in ratios},
+                    "excess_cost_by_ratio": {
+                        str(r): capacity_cost[r] - bayes_cost[r] for r in ratios
+                    },
                     # R for which this capacity is the theoretical cut-off (PD assumed calibrated).
                     "implied_ratio": paired[f"{model}/implied_ratio/{share}"],
                     "share_el_by_ccf": _share_el_by_ccf(p, p >= t, bill, limit, ccf_grid),
