@@ -10,6 +10,7 @@ from creditrisk.policy.costs import (
     expected_cost,
     implied_ratio,
     min_cost_point,
+    paired_bootstrap,
     policy_point,
     recall_threshold,
     tradeoff_curve,
@@ -132,3 +133,42 @@ def test_implied_ratio_inverts_the_theoretical_threshold():
         assert implied_ratio(bayes_threshold(ratio)) == pytest.approx(ratio)
     with pytest.raises(ValueError):
         implied_ratio(1.0)
+
+
+def test_share_of_loss_does_not_depend_on_a_common_lgd():
+    el = np.array([4.0, 3.0, 2.0, 1.0, 0.5, 0.5])
+    for lgd in (0.4, 0.85):
+        assert policy_point(Y, PD, 0.6, el=lgd * el)["share_el"] == pytest.approx(9 / 11)
+
+
+def test_recall_threshold_with_ties_flags_the_whole_tie():
+    y = np.array([1, 1, 0, 1])
+    p = np.array([0.8, 0.5, 0.5, 0.5])
+    t = recall_threshold(y, p, 0.5)
+    assert t == 0.5
+    assert policy_point(y, p, t)["recall"] == 1
+
+
+def test_bootstrap_min_cost_when_flagging_nobody_is_cheapest():
+    # Low PDs and a small ratio: the theoretical threshold (0.91) is above every PD.
+    rng = np.random.default_rng(3)
+    p = rng.uniform(0, 0.3, 500)
+    y = (rng.uniform(0, 1, 500) < p).astype(int)
+    out = bootstrap_min_cost(y, p, ratio=0.1, n_boot=50, seed=1)
+    assert out["threshold_low"] is None and out["threshold_high"] is None
+    assert out["flag_rate_high"] == 0
+
+
+def test_paired_bootstrap_resamples_the_same_accounts_for_every_model():
+    rng = np.random.default_rng(4)
+    y = rng.integers(0, 2, 300)
+    p = rng.uniform(0, 1, 300)
+
+    def statistic(y, scores):
+        return {"gap": float(np.mean(scores["a"] - scores["b"])), "rate": float(y.mean())}
+
+    # Model b is model a shifted by 0.1: with paired resampling the gap never moves.
+    out = paired_bootstrap(y, {"a": p, "b": p - 0.1}, statistic, n_boot=100, seed=2)
+    assert out["gap"]["low"] == pytest.approx(0.1) and out["gap"]["high"] == pytest.approx(0.1)
+    assert out["rate"]["low"] < out["rate"]["estimate"] < out["rate"]["high"]
+    assert out == paired_bootstrap(y, {"a": p, "b": p - 0.1}, statistic, n_boot=100, seed=2)

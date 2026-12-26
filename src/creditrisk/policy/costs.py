@@ -7,7 +7,12 @@ Conventions:
 - PD in [0, 1]; an account is flagged when its PD is at or above the threshold (the same rule as
   ``creditrisk.validation.metrics.confusion_at_threshold``).
 - Costs are per account, in units of one false alarm. ASSUMPTION: a false alarm (a flagged account
-  that does not default) costs 1, a missed default costs ``ratio``, a correct decision costs 0.
+  that does not default) costs 1; ``ratio`` is the net benefit of acting on an account that would
+  default, against not acting. It includes how well the action works, which is not observed, so any
+  cost or saving is a SIMULATION: if the action has no effect the ratio is 0 and nothing is saved.
+  Writing it as "a missed default costs ``ratio``, a correct decision costs 0" gives the same
+  thresholds and the same absolute saving; ratios of costs (a relative saving) would depend on that
+  choice and are not reported.
 - ``el`` is the expected loss of every account and ``exposure`` its exposure at default; both depend
   on the assumed CCF (and the loss on the assumed LGD).
 """
@@ -214,3 +219,27 @@ def bootstrap_min_cost(y, pd_hat, ratio: float, n_boot: int = 1000, seed: int = 
         "flag_rate_low": float(s_low),
         "flag_rate_high": float(s_high),
     }
+
+
+def paired_bootstrap(y, scores: dict, statistic, n_boot: int = 1000, seed: int = 0) -> dict:
+    """Estimate and 95% bootstrap interval of every value that ``statistic(y, scores)`` returns.
+
+    ``scores`` maps a model name to its PDs. Every replicate resamples the same accounts for all the
+    models, so differences between models are paired. ``statistic`` returns a flat dict of floats;
+    anything it chooses from the data (a threshold, the default rate) is chosen again in every
+    replicate, so that choice is part of the interval.
+    """
+    y = np.asarray(y)
+    scores = {name: np.asarray(s, dtype=float) for name, s in scores.items()}
+    estimate = statistic(y, scores)
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(n_boot):
+        rows = rng.integers(0, y.size, y.size)
+        draws.append(statistic(y[rows], {name: s[rows] for name, s in scores.items()}))
+    draws = pd.DataFrame(draws)
+    out = {}
+    for name, value in estimate.items():
+        low, high = np.quantile(draws[name], [0.025, 0.975])
+        out[name] = {"estimate": float(value), "low": float(low), "high": float(high)}
+    return out

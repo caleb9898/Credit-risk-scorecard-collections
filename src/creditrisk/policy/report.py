@@ -20,6 +20,7 @@ from creditrisk.policy.costs import (
     bootstrap_point,
     implied_ratio,
     min_cost_point,
+    paired_bootstrap,
     policy_point,
     recall_threshold,
 )
@@ -35,6 +36,48 @@ def _share_el_by_ccf(p, flag, bill, limit, ccf_grid) -> dict[str, float]:
         el = p * ead_proxy(bill, limit, ccf).to_numpy()
         shares[str(ccf)] = float(el[flag].sum() / el.sum())
     return shares
+
+
+def _share_defaulted_exposure_by_ccf(y, flag, bill, limit, ccf_grid) -> dict[str, float]:
+    """Share of the exposure of the defaulted accounts held by the flagged ones, for every CCF."""
+    shares = {}
+    for ccf in ccf_grid:
+        defaulted = ead_proxy(bill, limit, ccf).to_numpy() * y
+        shares[str(ccf)] = float(defaulted[flag].sum() / defaulted.sum())
+    return shares
+
+
+def _paired_statistic(ratios, shares, targets):
+    """Statistic for ``paired_bootstrap``: savings, capacity and recall points, model gaps."""
+
+    def statistic(y, scores):
+        rate, out = y.mean(), {}
+        for model, p in scores.items():
+            for ratio in ratios:
+                cost = policy_point(y, p, bayes_threshold(ratio), ratio=ratio)["cost"]
+                out[f"{model}/cost/{ratio}"] = cost
+                out[f"{model}/saving/{ratio}"] = min(ratio * rate, 1 - rate) - cost
+            for share in shares:
+                t = flag_threshold(p, share)
+                out[f"{model}/recall/{share}"] = policy_point(y, p, t)["recall"]
+                out[f"{model}/implied_ratio/{share}"] = implied_ratio(t)
+            for target in targets:
+                t = recall_threshold(y, p, target)
+                out[f"{model}/flag_rate/{target}"] = policy_point(y, p, t)["flag_rate"]
+        # Gaps are signed so that a positive value favours LightGBM.
+        for ratio in ratios:
+            out[f"gap/cost/{ratio}"] = out[f"logistic/cost/{ratio}"] - out[f"lightgbm/cost/{ratio}"]
+        for share in shares:
+            out[f"gap/recall/{share}"] = (
+                out[f"lightgbm/recall/{share}"] - out[f"logistic/recall/{share}"]
+            )
+        for target in targets:
+            out[f"gap/flag_rate/{target}"] = (
+                out[f"logistic/flag_rate/{target}"] - out[f"lightgbm/flag_rate/{target}"]
+            )
+        return out
+
+    return statistic
 
 
 def business_impact_report(
@@ -54,6 +97,15 @@ def business_impact_report(
     default_rate = float(y.mean())
     low, high = settings["ratio_curve"]
 
+    shares = settings["flag_shares"]
+    paired = paired_bootstrap(
+        y,
+        {model: pds[model].to_numpy() for model in MODELS},
+        _paired_statistic(ratios, shares, targets),
+        n_boot=n_boot,
+        seed=seed,
+    )
+
     models = {}
     for model in MODELS:
         p = pds[model].to_numpy()
@@ -67,8 +119,6 @@ def business_impact_report(
             t = bayes_threshold(ratio)
             best = min_cost_point(y, p, ratio, el, ead)
             bayes = point(t, ratio)
-            # Without a model the cheapest choice is to flag nobody or everybody.
-            trivial = min(ratio * default_rate, 1 - default_rate)
             by_ratio.append(
                 {
                     "ratio": ratio,
@@ -77,22 +127,28 @@ def business_impact_report(
                     "min_cost": {**best, **bootstrap_min_cost(y, p, ratio, n_boot, seed)},
                     "cost_flag_none": ratio * default_rate,
                     "cost_flag_all": 1 - default_rate,
-                    "saving_at_bayes": trivial - bayes["cost"],
-                    "relative_saving_at_bayes": 1 - bayes["cost"] / trivial,
+                    # Saving of the theoretical threshold against the cheaper of flagging nobody
+                    # and flagging everybody, per account (SIMULATION: it rests on the ratio).
+                    "saving": paired[f"{model}/saving/{ratio}"],
                 }
             )
         by_target = [
             {"target": target, **point(recall_threshold(y, p, target))} for target in targets
         ]
         by_capacity = []
-        for share in settings["flag_shares"]:
+        for share in shares:
             t = flag_threshold(p, share)
             by_capacity.append(
                 {
                     "flag_share": share,
                     **point(t),
-                    "implied_ratio": implied_ratio(t),
+                    "share_pd": float(p[p >= t].sum() / p.sum()),
+                    # R for which this capacity is the theoretical cut-off (PD assumed calibrated).
+                    "implied_ratio": paired[f"{model}/implied_ratio/{share}"],
                     "share_el_by_ccf": _share_el_by_ccf(p, p >= t, bill, limit, ccf_grid),
+                    "share_defaulted_exposure_by_ccf": _share_defaulted_exposure_by_ccf(
+                        y, p >= t, bill, limit, ccf_grid
+                    ),
                 }
             )
         curve = []
@@ -138,6 +194,18 @@ def business_impact_report(
         "ead_total": float(np.sum(ead)),
         "defaulted_exposure": float(np.sum(ead * y)),
         "settings": settings,
+        # Paired bootstrap of the two models; a positive gap favours LightGBM.
+        "model_gaps": {
+            "cost_logistic_minus_lightgbm": [
+                {"ratio": r, **paired[f"gap/cost/{r}"]} for r in ratios
+            ],
+            "recall_lightgbm_minus_logistic": [
+                {"flag_share": s, **paired[f"gap/recall/{s}"]} for s in shares
+            ],
+            "flag_rate_logistic_minus_lightgbm": [
+                {"target": g, **paired[f"gap/flag_rate/{g}"]} for g in targets
+            ],
+        },
         "n_boot": n_boot,
         "models": models,
     }

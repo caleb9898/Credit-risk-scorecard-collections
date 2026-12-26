@@ -53,13 +53,17 @@ def test_lowest_cost_is_never_above_the_theoretical_threshold_cost(out):
             assert row["min_cost"]["cost"] <= min(row["cost_flag_none"], row["cost_flag_all"])
 
 
-def test_shares_of_loss_do_not_depend_on_lgd_and_grow_with_capacity(out):
+def test_shares_grow_with_capacity_and_match_the_reference_ccf(out):
+    reference = str(out["ASSUMPTIONS"]["ccf_reference"])
     for model in policy.MODELS:
-        shares = [r["share_el"] for r in out["models"][model]["by_capacity"]]
+        rows = out["models"][model]["by_capacity"]
+        shares = [r["share_el"] for r in rows]
         assert shares == sorted(shares)
-        reference = str(out["ASSUMPTIONS"]["ccf_reference"])
-        for row in out["models"][model]["by_capacity"]:
+        for row in rows:
             assert row["share_el_by_ccf"][reference] == pytest.approx(row["share_el"])
+            assert row["share_defaulted_exposure_by_ccf"][reference] == pytest.approx(
+                row["share_defaulted_exposure"]
+            )
 
 
 def test_report_does_not_touch_the_test_set():
@@ -77,4 +81,25 @@ def test_saving_is_measured_against_the_cheaper_trivial_policy(out):
     for model in policy.MODELS:
         for row in out["models"][model]["by_cost_ratio"]:
             trivial = min(row["cost_flag_none"], row["cost_flag_all"])
-            assert row["saving_at_bayes"] == pytest.approx(trivial - row["bayes"]["cost"])
+            saving = row["saving"]
+            assert saving["estimate"] == pytest.approx(trivial - row["bayes"]["cost"])
+            assert saving["low"] <= saving["high"]
+
+
+def test_model_gaps_match_the_point_estimates(out):
+    lgbm, logistic = out["models"]["lightgbm"], out["models"]["logistic"]
+    gaps = out["model_gaps"]
+    for gap, a, b in zip(
+        gaps["cost_logistic_minus_lightgbm"],
+        logistic["by_cost_ratio"],
+        lgbm["by_cost_ratio"],
+        strict=True,
+    ):
+        assert gap["estimate"] == pytest.approx(a["bayes"]["cost"] - b["bayes"]["cost"])
+    for gap, a, b in zip(
+        gaps["recall_lightgbm_minus_logistic"],
+        lgbm["by_capacity"],
+        logistic["by_capacity"],
+        strict=True,
+    ):
+        assert gap["estimate"] == pytest.approx(a["recall"] - b["recall"])
