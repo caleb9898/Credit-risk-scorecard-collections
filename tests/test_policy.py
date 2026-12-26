@@ -8,6 +8,7 @@ from creditrisk.policy.costs import (
     bootstrap_min_cost,
     bootstrap_point,
     expected_cost,
+    implied_ratio,
     min_cost_point,
     policy_point,
     recall_threshold,
@@ -124,3 +125,10 @@ def test_bootstrap_min_cost_gives_an_interval_for_the_chosen_threshold():
     assert a["flag_rate_low"] <= a["flag_rate_high"]
     # With calibrated PDs the theoretical threshold (0.25) should fall inside the interval.
     assert a["threshold_low"] <= bayes_threshold(3) <= a["threshold_high"]
+
+
+def test_implied_ratio_inverts_the_theoretical_threshold():
+    for ratio in (0.5, 2, 9):
+        assert implied_ratio(bayes_threshold(ratio)) == pytest.approx(ratio)
+    with pytest.raises(ValueError):
+        implied_ratio(1.0)

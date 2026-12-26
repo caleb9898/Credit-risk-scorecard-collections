@@ -18,6 +18,7 @@ from creditrisk.policy.costs import (
     bayes_threshold,
     bootstrap_min_cost,
     bootstrap_point,
+    implied_ratio,
     min_cost_point,
     policy_point,
     recall_threshold,
@@ -90,6 +91,7 @@ def business_impact_report(
                 {
                     "flag_share": share,
                     **point(t),
+                    "implied_ratio": implied_ratio(t),
                     "share_el_by_ccf": _share_el_by_ccf(p, p >= t, bill, limit, ccf_grid),
                 }
             )

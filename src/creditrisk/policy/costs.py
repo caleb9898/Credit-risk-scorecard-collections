@@ -34,6 +34,16 @@ def bayes_threshold(ratio: float) -> float:
     return 1 / (1 + ratio)
 
 
+def implied_ratio(threshold: float) -> float:
+    """Cost ratio for which ``threshold`` is the theoretical threshold: 1 / threshold - 1.
+
+    A cut-off set by capacity implicitly assumes this ratio, if the PD is calibrated.
+    """
+    if not 0 < threshold < 1:
+        raise ValueError("threshold must be in (0, 1)")
+    return 1 / threshold - 1
+
+
 def expected_cost(fp: int, fn: int, n: int, ratio: float) -> float:
     """Cost per account: (false alarms + ratio x missed defaults) / accounts."""
     return (fp + ratio * fn) / n
