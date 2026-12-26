@@ -860,3 +860,83 @@ política no fija frecuencia ni muestra mínima (el PSI sale más alto en muestr
 disparador de AUC compara estimaciones puntuales y la calibración se mide solo en toda la cartera; el
 estrés mueve el nivel de la PD, no el orden; CCF y LGD fijos por escenario; un solo mes de default; la PD
 fuera de fold usa hiperparámetros elegidos con estos mismos folds (ADR-015).
+
+## ADR-019 — Auditoría de equidad y model card generada desde las métricas — *Aceptada*
+Contexto: la Fase 12 pide una auditoría por sexo, tramo de edad y educación, y un borrador de model card,
+sin afirmar cumplimiento normativo. ADR-002 excluyó `SEX` y `MARRIAGE` del modelo y pidió una
+justificación escrita para `AGE` y `EDUCATION`, que ADR-011 dejó fuera; ADR-013 fijó que la auditoría usa
+los dos modelos. Las cifras están en `reports/metrics/fairness.json`; el análisis, en
+`notebooks/11_fairness_audit.ipynb`; la model card, en `reports/model_card.md`.
+
+Decisiones:
+- **Datos: PD fuera de fold de train** (24,000 cuentas, repetición 1, los dos modelos), la misma base de
+  las Fases 8 a 11. Alternativa descartada: volver a leer el resultado del test con los modelos
+  congelados. Describiría el modelo final, pero reabriría un test que ya se evaluó una vez por modelo y,
+  por la proporción 80/20, dejaría los grupos chicos con unas 75 cuentas (estimación, no calculada).
+- **Grupos:** `SEX` como viene en la fuente; `AGE` en 21–29, 30–39, 40–49 y 50 o más (el tramo de 60 o más
+  es muy chico y se une al de 50; los tamaños por década están en `fairness.json`); `EDUCATION` con sus 4
+  códigos (ADR-008); y también `MARRIAGE`, que la especificación no pedía pero que ADR-002 y
+  `docs/DATA.md` incluyen en la auditoría.
+- **Medidas por grupo:** tasa de default, PD media, AUC, razón entre defaults observados y esperados (con la
+  banda ±1.96σ de ADR-018), tasa de marcado, recall y tasa de falsos positivos. El punto de operación marca
+  el 20% de la cartera con mayor PD, con un umbral común a todos los grupos (las cuentas empatadas en el
+  umbral también se marcan, así que la logística, con pocos valores distintos de PD, marca un poco más);
+  el 10% y el 30% se reportan como sensibilidad (capacidades de ADR-012). Cada medida y su brecha frente al
+  resto de las cuentas llevan un intervalo bootstrap del 95% (1,000 réplicas, el grupo y el resto
+  remuestreados por separado, con la PD y el umbral fijos, así que los intervalos no incluyen la
+  incertidumbre del ajuste del modelo ni del umbral). No se usan umbrales legales (por ejemplo, la regla
+  de los cuatro quintos).
+- **Comparaciones múltiples.** La calibración es la única prueba formal: para cada grupo se guarda el z de
+  la prueba, su p-valor y el p-valor ajustado por Holm entre los 13 grupos de cada modelo. Una diferencia
+  es "clara" si el p ajustado es menor que 5% y "marginal" si solo lo es sin ajustar. Las brechas de AUC,
+  recall y falsos positivos se reportan como descriptivas. Alternativas descartadas: Bonferroni, más
+  conservador sin ventaja aquí, y ajustar por atributo, que controla peor el error del conjunto.
+- **Prueba de variables sustitutas:** AUC fuera de fold (5 folds estratificados) de un clasificador de
+  gradient boosting, con valores por defecto y sin parada temprana para que el resultado no dependa de una
+  partición aleatoria interna, que predice la pertenencia a cada grupo con las 20 variables de LightGBM
+  (que incluyen las 5 de la logística). Se guarda también el menor y el mayor AUC de un fold. Para el
+  sexo se calcula una sola vez, porque los dos grupos son complementarios.
+- **Sin mitigación.** Los modelos no se cambian: corregir la calibración por grupo exigiría usar el
+  atributo (el sexo y el estado civil están excluidos por ADR-002) y sería cambiar una decisión después
+  de ver resultados. Se explica, con cita, que cuando las tasas de default difieren y la predicción no es
+  perfecta no se puede tener a la vez una PD calibrada dentro de cada grupo y tasas de error iguales
+  entre grupos (Kleinberg, Mullainathan y Raghavan, 2016, "Inherent Trade-Offs in the Fair Determination
+  of Risk Scores"; Chouldechova, 2017, "Fair prediction with disparate impact", *Big Data*).
+- **Model card generada desde código** (`creditrisk.governance.model_card`): una plantilla en español con
+  marcadores que se llenan desde los archivos de métricas listados y la configuración. Un test comprueba
+  que no queden marcadores, que varias cifras clave de desempeño y de equidad coincidan con los JSON, que
+  el archivo guardado esté al día y que no haya palabras de cumplimiento. La model card lee resultados de
+  test ya guardados solo para reportarlos; el test de guardia la permite de forma explícita y comprueba
+  que solo el notebook 11 la use. Responsable: Caleb Samaniego.
+- **Notebook:** `11_fairness_audit.ipynb`; el de la Fase 13 pasa a `12_business_impact.ipynb` para que P12 y
+  P13 sigan el orden de las fases.
+
+Resultados (PD fuera de fold, train):
+- Discriminación: con LightGBM el AUC de los grupos grandes va de 0.729 (50 o más) a 0.750 (40–49), sin
+  brechas cuyo intervalo excluya el cero. Con la logística, el tramo de 50 o más tiene un AUC de 0.688, con
+  una brecha de −0.032 (de −0.062 a −0.005).
+- Calibración con LightGBM, después de Holm: diferencias claras en casados (observados / esperados 1.077,
+  z = 4.73), solteros (0.936, z = −4.26) y educación "otros" (0.393, z = −5.27; 355 cuentas, 23 defaults).
+  Marginales: hombres (1.042), mujeres (0.970) y los tramos de 21–29 (0.952), 40–49 (1.059) y 50 o más
+  (1.076). Con la logística quedan además claras las de hombres (1.048), 21–29 (0.945) y 50 o más
+  (1.105). Los dos modelos se evalúan sobre las mismas cuentas, así que la coincidencia no es una
+  confirmación independiente.
+- Educación "otros" está formada sobre todo por códigos que la fuente no documenta: en las 30,000 cuentas,
+  345 de las 468 que terminan en "otros" tenían los códigos 0, 5 o 6 (`data_quality.json`, ADR-008).
+- Punto de operación (20%): la tasa de marcado sigue a la tasa de default; con LightGBM se marca al 15.8%
+  de posgrado (tasa de default 19.4%) y al 25.1% de secundaria (24.9%), con recall de 41.6% y 52.6% y
+  falsos positivos de 9.6% y 16.0%.
+- Sustitutas: el AUC de predecir los grupos va de 0.540 (40–49) a 0.681 (posgrado); para el sexo es 0.607
+  (de 0.594 a 0.624 entre folds).
+
+Consecuencias: la model card resume estos hallazgos, con la clasificación clara o marginal, y dice que las
+diferencias de calibración no se corrigieron. Si el modelo se usara, la calibración por grupo debería
+entrar en el monitoreo junto con la calibración por banda que ADR-018 dejó pendiente.
+
+Limitaciones: no es una evaluación de cumplimiento; los códigos de sexo y educación se usan como vienen y
+la fuente no documenta su registro; muchas comparaciones (13 grupos, 5 medidas, 2 modelos), con ajuste
+solo para la calibración; los intervalos fijan la PD y el umbral; en los grupos "otros" el AUC y las tasas
+de error son muy inciertos; la edad y el estado civil están relacionados y sus diferencias pueden
+solaparse; el mecanismo propuesto para las diferencias de calibración no se probó; la PD fuera de fold no
+es exactamente el modelo congelado y usa hiperparámetros elegidos con los mismos folds (ADR-015), así que
+los AUC pueden ser algo optimistas; solo se analiza cada atributo por separado, sin combinaciones.

@@ -90,12 +90,12 @@ su efecto en el PSI y el desempeño (ADR-003); escenarios de estrés con desplaz
 en EL; política de monitoreo con disparadores.
 Aceptación: toda deriva está etiquetada como simulada; umbrales y acciones documentados.
 
-### P12 — Equidad y gobierno
+### P12 — Equidad y gobierno (`11_fairness_audit.ipynb`)
 Entregables: auditoría por SEX, tramo de AGE y EDUCATION; borrador de `reports/model_card.md` (uso
 previsto, datos, métricas, límites, monitoreo, responsable).
 Aceptación: hallazgos reportados con sus salvedades; ninguna afirmación de cumplimiento normativo.
 
-### P13 — Impacto de negocio (`11_business_impact.ipynb`)
+### P13 — Impacto de negocio (`12_business_impact.ipynb`)
 Entregables: política de punto de corte a partir de una grilla de ratios de costo; punto de
 operación orientado a recall; efecto de la política en EL y en la tasa de default; 1–2 figuras
 legibles para una audiencia no técnica.

@@ -19,3 +19,8 @@ monitoring:                # ADR-018; rules of practice, no citation
   psi_action: 0.25         # PSI or CSI from here: consider redevelopment
   auc_drop: 0.03           # fall in AUC against development that triggers a review
   calibration_z: 1.96      # observed / expected defaults: interval at this z must include 1
+fairness:                  # ADR-019
+  age_edges: [30, 40, 50]  # each edge starts a band: 21-29, 30-39, 40-49, 50+
+  flag_shares: [0.1, 0.2, 0.3]   # capacities of ADR-012
+  main_flag_share: 0.2     # operating point of the main tables
+  n_boot: 1000
