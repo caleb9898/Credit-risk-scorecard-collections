@@ -1,5 +1,12 @@
 {
   "metrics": {
+    "age_decade_sizes": {
+      "21-29": 7716,
+      "30-39": 8973,
+      "40-49": 5158,
+      "50-59": 1892,
+      "60+": 261
+    },
     "group_sizes": {
       "AGE_BAND": {
         "21-29": 7716,
@@ -434,6 +441,9 @@
               "auc_gap_low": -0.015207239549134829,
               "auc_high": 0.7583249593155452,
               "auc_low": 0.732046289164422,
+              "calibration_p": 0.009052342030586486,
+              "calibration_p_holm": 0.09052342030586485,
+              "calibration_z": -2.610071046246319,
               "default_rate": 0.22926386728875064,
               "defaults": 1769,
               "false_positive_rate": 0.1449470321170338,
@@ -476,6 +486,9 @@
               "auc_gap_low": -0.018762425658660938,
               "auc_high": 0.7550577457823471,
               "auc_low": 0.7289835086069074,
+              "calibration_p": 0.6950914611995449,
+              "calibration_p_holm": 1.0,
+              "calibration_z": -0.39195500321593196,
               "default_rate": 0.2028307143653182,
               "defaults": 1820,
               "false_positive_rate": 0.11281979588983643,
@@ -518,6 +531,9 @@
               "auc_gap_low": -0.010416970802192366,
               "auc_high": 0.7666841196584077,
               "auc_low": 0.7347665248508056,
+              "calibration_p": 0.015281805075413605,
+              "calibration_p_holm": 0.12225444060330884,
+              "calibration_z": 2.4256308644212594,
               "default_rate": 0.22721985265606826,
               "defaults": 1172,
               "false_positive_rate": 0.10837932764676367,
@@ -560,6 +576,9 @@
               "auc_gap_low": -0.04417726404071894,
               "auc_high": 0.754107859187588,
               "auc_low": 0.703891677722155,
+              "calibration_p": 0.030093641257974424,
+              "calibration_p_holm": 0.21065548880582097,
+              "calibration_z": 2.168855695466063,
               "default_rate": 0.25452856479331165,
               "defaults": 548,
               "false_positive_rate": 0.13769470404984424,
@@ -604,6 +623,9 @@
               "auc_gap_low": -0.015594567466963846,
               "auc_high": 0.7560553825122929,
               "auc_low": 0.7280000369434287,
+              "calibration_p": 0.3750180021214894,
+              "calibration_p_holm": 1.0,
+              "calibration_z": 0.8871131180875209,
               "default_rate": 0.1936094674556213,
               "defaults": 1636,
               "false_positive_rate": 0.09553859700616378,
@@ -646,6 +668,9 @@
               "auc_gap_low": -0.017334584577160105,
               "auc_high": 0.7651821043512335,
               "auc_low": 0.7267057129884164,
+              "calibration_p": 0.5777499637742994,
+              "calibration_p_holm": 1.0,
+              "calibration_z": -0.5566743224794644,
               "default_rate": 0.2487965543450722,
               "defaults": 982,
               "false_positive_rate": 0.16020236087689713,
@@ -688,6 +713,9 @@
               "auc_gap_low": -0.15804922883683434,
               "auc_high": 0.7744291418638983,
               "auc_low": 0.5870806455176544,
+              "calibration_p": 1.3555368891886958e-07,
+              "calibration_p_holm": 1.7621979559453046e-06,
+              "calibration_z": -5.271174264383533,
               "default_rate": 0.0647887323943662,
               "defaults": 23,
               "false_positive_rate": 0.06927710843373494,
@@ -730,6 +758,9 @@
               "auc_gap_low": -0.02358129406660945,
               "auc_high": 0.7507536596066544,
               "auc_low": 0.7280489401612777,
+              "calibration_p": 0.6097869971858101,
+              "calibration_p_holm": 1.0,
+              "calibration_z": 0.5103775281307045,
               "default_rate": 0.2371977240398293,
               "defaults": 2668,
               "false_positive_rate": 0.13671328671328672,
@@ -774,6 +805,9 @@
               "auc_gap_low": -0.013975385142692448,
               "auc_high": 0.7574709292873524,
               "auc_low": 0.7348039857434413,
+              "calibration_p": 2.254468998706626e-06,
+              "calibration_p_holm": 2.705362798447951e-05,
+              "calibration_z": 4.729163389959873,
               "default_rate": 0.2368300503893724,
               "defaults": 2585,
               "false_positive_rate": 0.12256902761104442,
@@ -816,6 +850,9 @@
               "auc_gap_low": -0.12389119165475641,
               "auc_high": 0.7582752767663393,
               "auc_low": 0.6209538375310683,
+              "calibration_p": 0.7859537860017569,
+              "calibration_p_holm": 1.0,
+              "calibration_z": -0.27156854786111706,
               "default_rate": 0.23,
               "defaults": 69,
               "false_positive_rate": 0.11688311688311688,
@@ -858,6 +895,9 @@
               "auc_gap_low": -0.014741109309091088,
               "auc_high": 0.7574545128698645,
               "auc_low": 0.7347106231549014,
+              "calibration_p": 2.0539949686955098e-05,
+              "calibration_p_holm": 0.00022593944655650608,
+              "calibration_z": -4.2589390114914965,
               "default_rate": 0.20766523269456394,
               "defaults": 2655,
               "false_positive_rate": 0.12576505429417573,
@@ -902,6 +942,9 @@
               "auc_gap_low": -0.013102045241039714,
               "auc_high": 0.7545350608288309,
               "auc_low": 0.7346384422837126,
+              "calibration_p": 0.042462484526990356,
+              "calibration_p_holm": 0.2547749071619421,
+              "calibration_z": -2.028958823164299,
               "default_rate": 0.20714334870277337,
               "defaults": 3010,
               "false_positive_rate": 0.11613575210485201,
@@ -944,6 +987,9 @@
               "auc_gap_low": -0.017080601659327118,
               "auc_high": 0.7536915679083084,
               "auc_low": 0.7299514810030965,
+              "calibration_p": 0.012977936813928578,
+              "calibration_p_holm": 0.1168014313253572,
+              "calibration_z": 2.48437415981314,
               "default_rate": 0.24279226951103602,
               "defaults": 2299,
               "false_positive_rate": 0.13723849372384936,
@@ -1405,6 +1451,9 @@
               "auc_gap_low": -0.001727569814724897,
               "auc_high": 0.7414772541793692,
               "auc_low": 0.7147313548304332,
+              "calibration_p": 0.0032448801358491717,
+              "calibration_p_holm": 0.032448801358491715,
+              "calibration_z": -2.943534157524603,
               "default_rate": 0.22926386728875064,
               "defaults": 1769,
               "false_positive_rate": 0.1637800571716832,
@@ -1447,6 +1496,9 @@
               "auc_gap_low": -0.02485719293004255,
               "auc_high": 0.7266928308074609,
               "auc_low": 0.6976826129750792,
+              "calibration_p": 0.4622603162037111,
+              "calibration_p_holm": 1.0,
+              "calibration_z": -0.7351300149023772,
               "default_rate": 0.2028307143653182,
               "defaults": 1820,
               "false_positive_rate": 0.10946456032433943,
@@ -1489,6 +1541,9 @@
               "auc_gap_low": -0.011537051173903787,
               "auc_high": 0.7412911032876501,
               "auc_low": 0.7067036529229898,
+              "calibration_p": 0.007467402963642412,
+              "calibration_p_holm": 0.05227182074549688,
+              "calibration_z": 2.675247815711332,
               "default_rate": 0.22721985265606826,
               "defaults": 1172,
               "false_positive_rate": 0.10662318113396889,
@@ -1531,6 +1586,9 @@
               "auc_gap_low": -0.061701872147543864,
               "auc_high": 0.7147794891237665,
               "auc_low": 0.6600926195326228,
+              "calibration_p": 0.003931369626925666,
+              "calibration_p_holm": 0.035382326642331,
+              "calibration_z": 2.8836166896172015,
               "default_rate": 0.25452856479331165,
               "defaults": 548,
               "false_positive_rate": 0.14205607476635515,
@@ -1575,6 +1633,9 @@
               "auc_gap_low": -0.03589815010422461,
               "auc_high": 0.7175070687738514,
               "auc_low": 0.6878413486615892,
+              "calibration_p": 0.39282684191487394,
+              "calibration_p_holm": 1.0,
+              "calibration_z": 0.8545021079960708,
               "default_rate": 0.1936094674556213,
               "defaults": 1636,
               "false_positive_rate": 0.08878778984443793,
@@ -1617,6 +1678,9 @@
               "auc_gap_low": -0.019189538055251067,
               "auc_high": 0.7401169957866475,
               "auc_low": 0.7000749511471397,
+              "calibration_p": 0.8631400796063582,
+              "calibration_p_holm": 1.0,
+              "calibration_z": -0.17237836525619235,
               "default_rate": 0.2487965543450722,
               "defaults": 982,
               "false_positive_rate": 0.16829679595278246,
@@ -1659,6 +1723,9 @@
               "auc_gap_low": -0.1793220532296758,
               "auc_high": 0.7560747994395104,
               "auc_low": 0.5406735518778202,
+              "calibration_p": 6.197441867799905e-07,
+              "calibration_p_holm": 7.4369302413598855e-06,
+              "calibration_z": -4.984960668141164,
               "default_rate": 0.0647887323943662,
               "defaults": 23,
               "false_positive_rate": 0.045180722891566265,
@@ -1701,6 +1768,9 @@
               "auc_gap_low": -0.008981834193088203,
               "auc_high": 0.7314015476785772,
               "auc_low": 0.7094520388240948,
+              "calibration_p": 0.897554440063095,
+              "calibration_p_holm": 1.0,
+              "calibration_z": 0.1287513020113662,
               "default_rate": 0.2371977240398293,
               "defaults": 2668,
               "false_positive_rate": 0.15046620046620046,
@@ -1745,6 +1815,9 @@
               "auc_gap_low": -0.016660174736774225,
               "auc_high": 0.7309502078631678,
               "auc_low": 0.7073411085148774,
+              "calibration_p": 4.476511154713106e-07,
+              "calibration_p_holm": 5.819464501127038e-06,
+              "calibration_z": 5.047490460417769,
               "default_rate": 0.2368300503893724,
               "defaults": 2585,
               "false_positive_rate": 0.117046818727491,
@@ -1787,6 +1860,9 @@
               "auc_gap_low": -0.08902667700581367,
               "auc_high": 0.7681346817712501,
               "auc_low": 0.6315277571532999,
+              "calibration_p": 0.9666655197794194,
+              "calibration_p_holm": 1.0,
+              "calibration_z": -0.041790736482153354,
               "default_rate": 0.23,
               "defaults": 69,
               "false_positive_rate": 0.1471861471861472,
@@ -1829,6 +1905,9 @@
               "auc_gap_low": -0.015578311099001273,
               "auc_high": 0.7308932836616194,
               "auc_low": 0.7075587742926833,
+              "calibration_p": 2.7658752696427426e-06,
+              "calibration_p_holm": 3.0424627966070167e-05,
+              "calibration_z": -4.687481624290869,
               "default_rate": 0.20766523269456394,
               "defaults": 2655,
               "false_positive_rate": 0.1383020730503455,
@@ -1873,6 +1952,9 @@
               "auc_gap_low": -0.01881392184137831,
               "auc_high": 0.7265091300430538,
               "auc_low": 0.7041371879863727,
+              "calibration_p": 0.016939460030788476,
+              "calibration_p_holm": 0.10163676018473086,
+              "calibration_z": -2.388019129694558,
               "default_rate": 0.20714334870277337,
               "defaults": 3010,
               "false_positive_rate": 0.11926048086103637,
@@ -1915,6 +1997,9 @@
               "auc_gap_low": -0.012368653418251848,
               "auc_high": 0.730203593436694,
               "auc_low": 0.706386288114782,
+              "calibration_p": 0.005020574700641356,
+              "calibration_p_holm": 0.040164597605130845,
+              "calibration_z": 2.8057106910391307,
               "default_rate": 0.24279226951103602,
               "defaults": 2299,
               "false_positive_rate": 0.14449093444909344,
@@ -1971,25 +2056,72 @@
     "n_boot": 1000,
     "proxy_auc": {
       "AGE_BAND": {
-        "21-29": 0.6563330896990548,
-        "30-39": 0.6167764920131021,
-        "40-49": 0.5456658951920295,
-        "50+": 0.5730308665438786
+        "21-29": {
+          "auc": 0.6513952774043517,
+          "fold_max": 0.6670907329365477,
+          "fold_min": 0.6450659838095365
+        },
+        "30-39": {
+          "auc": 0.6105163386167909,
+          "fold_max": 0.6202557723645983,
+          "fold_min": 0.605424941717379
+        },
+        "40-49": {
+          "auc": 0.5401214622905055,
+          "fold_max": 0.5467798494873188,
+          "fold_min": 0.5279469913922218
+        },
+        "50+": {
+          "auc": 0.5670294856189726,
+          "fold_max": 0.5810115988038485,
+          "fold_min": 0.5548408715910824
+        }
       },
       "EDUCATION": {
-        "graduate_school": 0.6825110371201888,
-        "high_school": 0.6148348945221689,
-        "others": 0.6555515712162592,
-        "university": 0.601476729140527
+        "graduate_school": {
+          "auc": 0.6805037652923382,
+          "fold_max": 0.692450674480108,
+          "fold_min": 0.6671896345059838
+        },
+        "high_school": {
+          "auc": 0.6038159379291698,
+          "fold_max": 0.6195770566303881,
+          "fold_min": 0.5807768553300293
+        },
+        "others": {
+          "auc": 0.6386664839959614,
+          "fold_max": 0.6741397847861115,
+          "fold_min": 0.6039197757915646
+        },
+        "university": {
+          "auc": 0.5943061667675815,
+          "fold_max": 0.604844357298475,
+          "fold_min": 0.5862043481496806
+        }
       },
       "MARRIAGE": {
-        "married": 0.5666818894955654,
-        "others": 0.6178381856540084,
-        "single": 0.5609563390278991
+        "married": {
+          "auc": 0.5599465211343219,
+          "fold_max": 0.5691229042426882,
+          "fold_min": 0.5522807899510425
+        },
+        "others": {
+          "auc": 0.5926441631504922,
+          "fold_max": 0.6232928973277074,
+          "fold_min": 0.5244620253164557
+        },
+        "single": {
+          "auc": 0.5560491799019799,
+          "fold_max": 0.5731441719957505,
+          "fold_min": 0.546895211818771
+        }
       },
       "SEX": {
-        "female": 0.6071715105332434,
-        "male": 0.6080845697101747
+        "female": {
+          "auc": 0.6070192655657125,
+          "fold_max": 0.6240912004511657,
+          "fold_min": 0.5941333373546774
+        }
       }
     },
     "proxy_features": [
@@ -2031,7 +2163,7 @@
   },
   "provenance": {
     "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
-    "git_sha": "355959700c0df2073396c5382df59387b73d98be",
+    "git_sha": "e0f830c23d78bcacf8d8cd1aff1302d6868e3060",
     "library_versions": {
       "joblib": "1.6.0",
       "lightgbm": "4.7.0",
