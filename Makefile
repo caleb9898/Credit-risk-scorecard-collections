@@ -1,4 +1,4 @@
-.PHONY: install lint format test check notebooks data-check split clean
+.PHONY: install lint format test check notebooks data-check split app clean
 
 install:
 	python -m pip install -e ".[dev]"
@@ -32,6 +32,10 @@ data-check:
 # Check the saved hold-out index against the project seed and save the split metrics.
 split:
 	python -m creditrisk.data.split
+
+# Run the scorecard demo app (needs the "app" or "dev" extras).
+app:
+	streamlit run app/streamlit_app.py
 
 clean:
 	rm -rf .pytest_cache .ruff_cache build *.egg-info
