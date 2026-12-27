@@ -24,8 +24,8 @@ MAY_LOAD_TEST = {
 
 
 def _source_code():
-    """Yield (relative path, code) for every library module and every notebook."""
-    for path in sorted((REPO_ROOT / "src").rglob("*.py")):
+    """Yield (relative path, code) for every library module, the app and every notebook."""
+    for path in sorted([*(REPO_ROOT / "src").rglob("*.py"), *(REPO_ROOT / "app").rglob("*.py")]):
         yield path.relative_to(REPO_ROOT).as_posix(), path.read_text(encoding="utf-8")
     for path in sorted((REPO_ROOT / "notebooks").glob("*.ipynb")):
         notebook = json.loads(path.read_text(encoding="utf-8"))

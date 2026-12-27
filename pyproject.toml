@@ -34,6 +34,7 @@ dev = [
   "nbconvert>=7.0",
   "nbformat>=5.9",
   "ipykernel>=6.29",
+  "streamlit>=1.32",       # the app test runs in the gate (ADR-021)
 ]
 app = ["streamlit>=1.32"]
 spark = ["pyspark>=3.5"]

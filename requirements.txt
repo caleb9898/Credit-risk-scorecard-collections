@@ -1,0 +1,3 @@
+# Dependencies for Streamlit Community Cloud (ADR-021). The package is installed in editable mode
+# because it reads config/, artifacts/final/ and reports/metrics/ from the repository folder.
+-e .[app]
