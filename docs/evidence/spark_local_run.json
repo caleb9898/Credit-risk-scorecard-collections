@@ -13,7 +13,7 @@
   "platform": "Windows-11-10.0.22631-SP0",
   "provenance": {
     "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
-    "git_sha": "74a99bc0b61eb812e516b49a1e08869241f86888",
+    "git_sha": "b84802f65c9f9f7cfd2a325278d66865928fd02e",
     "library_versions": {
       "joblib": "1.6.0",
       "lightgbm": "4.7.0",
@@ -32,12 +32,12 @@
   "rows_compared": 24000,
   "rows_in_pandas": 24000,
   "rows_in_spark": 24000,
-  "run_at_utc": "2026-12-27T03:34:14+00:00",
+  "run_at_utc": "2026-12-27T04:00:54+00:00",
   "scores_equal": true,
   "spark_version": "4.3.0",
   "timings_seconds": {
-    "features_s": 9.87,
-    "scoring_s": 0.76,
-    "session_start_s": 7.94
+    "features_incl_transfer_s": 10.25,
+    "scoring_s": 1.21,
+    "session_start_s": 8.0
   }
 }

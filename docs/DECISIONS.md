@@ -1089,23 +1089,29 @@ Decisiones:
 - **Todas las variables candidatas** de `build_features` (24, ADR-011), con las mismas definiciones y el
   mismo orden de columnas. Todas se calculan fila por fila sin ajustar nada, así que se pueden llevar a
   Spark sin riesgo de leakage. Alternativa descartada: solo las 5 del scorecard, que no sería un pipeline.
-- **También la puntuación en lote con el scorecard publicado** (puntaje y banda), porque es el uso real de
-  Spark en una cartera y da una comprobación fuerte: el puntaje tiene que coincidir exactamente. Como la
+- **También la puntuación en lote con el scorecard publicado** (puntaje y banda), porque es un uso habitual
+  de Spark en una cartera y da una comprobación fuerte: el puntaje tiene que coincidir exactamente. Como la
   tabla de puntos tiene 33 filas, se escribe en la consulta como una expresión `CASE` por variable en lugar
-  de unirla con un join; el efecto es el mismo que enviar una tabla pequeña a cada ejecutor (broadcast) y
-  no hace falta un join por rangos.
-- **Solo las 24,000 cuentas de train.** Para mostrar que el código es portable no hace falta el test, y el
-  guard no permite cargar el archivo completo fuera de los módulos de datos.
-- **Spark empieza en los datos ya limpios** (ADR-008), que entrega `load_train()`. Spark no lee `.xls`, y
-  reimplementar la limpieza duplicaría sus reglas. Los datos pasan de pandas a Spark y de vuelta como filas
-  de Python con un esquema explícito: así no se depende de la conversión de PySpark con pandas (que todavía
-  no soporta del todo pandas 3), y Spark no escribe archivos (en Windows eso exige binarios de Hadoop).
-- **Solo funciones nativas de Spark**, sin UDF de Python, para que Spark optimice toda la consulta. Spark 4
-  trabaja en modo ANSI, donde dividir por cero da error, así que las razones de pago dividen solo cuando el
-  estado de cuenta es positivo y quedan en nulo en caso contrario, igual que el NaN de pandas.
-- **Criterio de paridad, fijado antes de correr Spark:** enteros y textos idénticos; los faltantes (NaN en
-  pandas, nulo en Spark) en las mismas celdas; las columnas decimales con una diferencia relativa de 1e-12
-  como máximo, por si el orden de una suma cambiaba el último dígito; puntaje y banda idénticos.
+  de unirla con un join. El efecto es parecido a un broadcast: cada tarea recibe los puntos dentro de la
+  consulta, sin shuffle ni join por rangos.
+- **Solo las 24,000 cuentas de train.** Para mostrar que el código es portable no hace falta el conjunto
+  de test, y el test de guarda (`tests/test_test_set_guard.py`) solo permite cargar las 30,000 filas en una
+  lista corta de archivos. Spark recibe solo las columnas que usan las variables: ni el default ni los
+  atributos sensibles (ADR-002).
+- **Spark parte de los datos ya limpios** (ADR-008), que entrega `load_train()`. Spark no lee `.xls` de
+  forma nativa, y reimplementar la limpieza duplicaría sus reglas. Los datos pasan de pandas a Spark y de
+  vuelta como filas de Python con un esquema explícito: así no se depende de la conversión de PySpark con
+  pandas (PySpark 4.3 avisa que todavía no soporta del todo pandas 3), y el job no guarda resultados en
+  disco (en Windows, escribir con Spark exige los binarios de Hadoop, `winutils`).
+- **Solo funciones nativas de Spark**, sin UDF de Python, para que Spark optimice toda la consulta. Desde
+  Spark 4.0 el modo ANSI viene activado (la corrida registra `ansi_mode: true`, y se exige `pyspark>=4.0`):
+  dividir por cero da error, así que las razones de pago dividen solo cuando el estado de cuenta del mes
+  anterior es positivo y quedan en nulo en caso contrario, igual que el NaN de pandas.
+- **Criterio de paridad, fijado en el código antes de la corrida guardada:** cada celda con el mismo tipo
+  de valor (entero, decimal o texto, para que el número 1 y el texto "1" no cuenten como iguales); enteros
+  y textos idénticos; los faltantes (NaN en pandas, nulo en Spark) en las mismas celdas; las columnas
+  decimales con una diferencia relativa de 1e-12 como máximo, por si el orden de una suma cambia el último
+  dígito; puntaje y banda idénticos. Un test comprueba además los tipos del esquema de Spark.
 - **Los tests de Spark no corren en `make check`** (necesitan Java): se corren con `pytest -m spark`. La
   comparación de paridad es de pandas puro y sus tests sí corren en el gate.
 
@@ -1122,11 +1128,12 @@ Qué cambiaría a escala (sin probarlo aquí):
 - Con datos de panel reales (una fila por cuenta y mes), los meses se calcularían con funciones de ventana
   por cuenta, no con columnas anchas como las de este archivo.
 - La limpieza también pasaría a Spark, con sus reglas en un solo lugar.
-- La tabla de puntos seguiría siendo pequeña; si creciera, se usaría un join con broadcast.
+- Si la tabla de puntos creciera (muchas variables o tramos), se usaría un join por rangos con la tabla en
+  broadcast, que seguiría siendo pequeña frente a la cartera.
 - Particionar según el volumen y no fijar el número de particiones de shuffle a mano (aquí es 4 porque los
   datos son pocos).
-- Revisar los nulos y el modo ANSI en cada variable nueva, porque cambian el resultado sin aviso si se
-  copian fórmulas de pandas.
+- Revisar cada variable nueva copiada de pandas: los nulos pueden cambiar el resultado sin aviso, y el modo
+  ANSI hace fallar operaciones que en pandas dan NaN o infinito.
 
 Limitaciones: Spark corrió en modo local en una sola máquina; esto muestra que el pipeline es portable,
 no su desempeño a escala. La paridad se comprobó en las cuentas de train de este archivo. La limpieza y la
