@@ -53,9 +53,9 @@ st.set_page_config(page_title="Scorecard de riesgo crediticio", layout="wide")
 st.title("Scorecard de riesgo crediticio: demostración")
 st.warning(
     "**Demostración metodológica.** El scorecard se ajustó con un dataset público de tarjetas de "
-    "crédito de Taiwán (2005). No sirve para decidir créditos reales: la PD corresponde a la tasa "
-    "de default de esa muestra, y los códigos de razón son ilustrativos y no siguen ninguna norma "
-    "de notificación al cliente."
+    "crédito de Taiwán (2005). No sirve para decidir créditos reales: la PD está en la escala de "
+    "la tasa de default de esa muestra, no de la cartera de un banco, y los códigos de razón son "
+    "ilustrativos y no siguen ninguna norma de notificación al cliente."
 )
 
 sc = card()
@@ -112,7 +112,7 @@ with right:
             bills=amounts["Monto facturado"].tolist(),
             payments=amounts["Monto pagado"].tolist(),
         )
-    except (ValueError, TypeError):
+    except ValueError:
         st.error(
             "Revisa los datos: los montos deben ser números y los pagos no pueden ser negativos."
         )
@@ -123,12 +123,17 @@ with right:
 
     a, b, c = st.columns(3)
     a.metric("Puntaje", f"{result.score}", help="Más puntos = menos riesgo.")
-    b.metric("PD del puntaje", f"{result.pd:.1%}", help="Probabilidad de default en octubre.")
+    b.metric(
+        "PD del puntaje",
+        f"{result.pd:.1%}",
+        help="Probabilidad de default el mes siguiente (octubre de 2005 en los datos).",
+    )
     c.metric(f"Banda (de {len(sc.band_rates)})", f"{result.band}", help="1 = mayor riesgo.")
     st.caption(
         f"En train, las cuentas de la banda {result.band} tuvieron una tasa de default de "
-        f"{band['default_rate']:.1%} (puntajes fuera de fold). La tasa de default de la muestra de "
-        f"train es {sc.train_default_rate:.1%}: la PD está en esa escala."
+        f"{band['default_rate']:.1%} (IC 95%: {band['default_rate_low']:.1%} a "
+        f"{band['default_rate_high']:.1%}), con puntajes fuera de fold. La tasa de default de la "
+        f"muestra de train es {sc.train_default_rate:.1%}: la PD está en esa escala."
     )
 
     st.markdown("**Códigos de razón** (dónde pierde más puntos frente al mejor tramo)")
@@ -145,26 +150,30 @@ with right:
                 "Variable": [LABELS[n] for n in sc.features],
                 "Valor": [show_value(n, features.iloc[0][n]) for n in sc.features],
                 "Puntos": result.points[sc.features].to_numpy(),
-                "Puntos que faltan": result.shortfall[sc.features].to_numpy(),
+                "Puntos perdidos frente al mejor tramo": result.shortfall[sc.features].to_numpy(),
             }
         ),
         hide_index=True,
     )
 
+base_pd = float(sc.scaling.pd_from_score(sc.scaling.base_score))
 with st.expander("Cómo leer este resultado"):
     st.markdown(
         f"""
 - El puntaje es la suma de los puntos de cinco variables, tomados de la tabla publicada del
-  scorecard logístico. La escala es 600 puntos = odds de 4 a 1 (PD de 20%), y cada
-  {sc.scaling.pdo:.0f} puntos duplican las odds.
+  scorecard logístico. En la escala, {sc.scaling.base_score:.0f} puntos equivalen a odds de
+  {sc.scaling.base_odds:.0f} a 1 a favor de no caer en default (PD de {base_pd:.0%}), y cada
+  {sc.scaling.pdo:.0f} puntos más duplican esas odds.
 - La PD que se muestra es la del puntaje entero. Con los puntos sin redondear, la PD del modelo
   puede diferir algunas décimas de punto porcentual.
-- Las bandas se fijaron con puntajes fuera de fold de train; la tasa de cada banda es la observada
-  en esas cuentas.
+- En las proporciones pagadas, el mejor tramo es pagar más de lo facturado: un cliente que paga
+  exactamente el total también pierde algunos puntos ahí.
+- Las bandas se fijaron con puntajes fuera de fold de train: cada cuenta se puntuó con un modelo
+  ajustado sin ella. La tasa de cada banda es la observada en esas cuentas.
 - Los valores fuera del rango de train caen en el tramo extremo de cada variable: el scorecard no
   extrapola, pero tampoco avisa cuando un cliente es distinto de los de train.
-- La PD principal del proyecto es la de LightGBM, que discrimina mejor. Usa más de veinte
-  variables, así que esta demostración usa el scorecard logístico, cuya tabla de puntos es
-  auditable.
+- La PD principal del proyecto es la de LightGBM, que discrimina mejor. Esta demostración usa el
+  scorecard logístico porque su tabla de puntos es auditable y los códigos de razón salen
+  directamente de ella.
 """
     )

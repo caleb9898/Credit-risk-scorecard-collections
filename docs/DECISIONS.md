@@ -1033,8 +1033,8 @@ documenta (`docs/DATA.md`).
 ## ADR-021 — App de demostración del scorecard — *Aceptada*
 Contexto: la Fase 14 publica una app en Streamlit que puntúa a un cliente hipotético con el scorecard
 publicado (ADR-014) y muestra su PD, puntaje, banda y códigos de razón (ADR-016). Según ADR-013, la app usa
-el scorecard logístico e indica que la PD principal del proyecto es la de LightGBM, que necesitaría más de
-veinte entradas. La app está en `app/streamlit_app.py` y la lógica en `creditrisk.scoring`. No se ajusta
+el scorecard logístico, porque su tabla de puntos es auditable y los códigos de razón salen directamente de
+ella, e indica que la PD principal del proyecto es la de LightGBM. La app está en `app/streamlit_app.py` y la lógica en `creditrisk.scoring`. No se ajusta
 nada, no se leen datos y no se generan métricas nuevas.
 
 Decisiones:
@@ -1048,24 +1048,30 @@ Decisiones:
 - **La PD que se muestra es la del puntaje entero publicado**, coherente con el puntaje y la banda en
   pantalla. En train, la PD con los puntos exactos difiere como máximo 0.61 puntos porcentuales (ADR-014).
 - **Banda con su tasa de default fuera de fold en train** (`bands_oof` de
-  `reports/metrics/scorecard.json`), las tasas con que se fijaron las bandas. Las de test no se muestran:
-  la app no lee resultados del test.
+  `reports/metrics/scorecard.json`), con su intervalo del 95%; son las tasas con que se fijaron las
+  bandas. La banda del cliente sale de la tabla publicada, y con ella el 10.0% de las cuentas de train
+  cambia de banda frente a los puntajes fuera de fold (ADR-014). Las de test no se muestran: la app no lee
+  resultados del test, y el guard del test también revisa `app/`.
 - **Dependencias:** en Streamlit Community Cloud se instala el paquete completo en modo editable
   (`requirements.txt`: `-e .[app]`), porque el código lee `config/`, `artifacts/final/` y
   `reports/metrics/` desde la carpeta del repositorio. Así la app corre exactamente el código del
   repositorio. Alternativa descartada: separar la puntuación en un módulo con menos dependencias, que
   instalaría más rápido pero obligaría a reorganizar código ya revisado.
 - **Tres clientes de ejemplo escritos a mano** (`config/app_examples.yaml`), rotulados como hipotéticos;
-  ninguno es una fila del dataset. Sirven de punto de partida y todos los datos se pueden editar.
+  un test comprueba que ninguno repite los montos de una cuenta de train. Sirven de punto de partida y
+  todos los datos se pueden editar.
 - **Sin estado oculto:** el resultado depende solo de las entradas en pantalla; la única caché guarda la
   lectura de los archivos.
 - **El test de la app corre en el gate:** Streamlit está en los extras `dev`, y `tests/test_app.py`
   ejecuta la app sin navegador (`streamlit.testing.v1.AppTest`) y comprueba el aviso, que cada ejemplo
   da el puntaje, la banda y la PD de `creditrisk.scoring`, y que el puntaje cambia al cambiar una entrada.
+  La tabla de montos no se puede editar desde esa herramienta de test, así que el rechazo de montos
+  inválidos se prueba en `creditrisk.scoring` y no en la app.
 
-Verificación: desde un clon limpio, en un entorno virtual nuevo instalado solo con `requirements.txt`,
-pasan los tests de la app y de la puntuación, y el servidor de Streamlit arranca y responde. El despliegue
-en Community Cloud no se probó desde este repositorio.
+Verificación: desde un clon limpio, en un entorno virtual nuevo instalado con `requirements.txt` más
+pytest (Windows, Python 3.13), pasan los tests de la app y de la puntuación, y el servidor de Streamlit
+arranca y responde. Las versiones de las dependencias no están fijadas. El despliegue en Community Cloud no
+se probó: al desplegar conviene elegir la versión de Python más cercana a la probada.
 
 Limitaciones: es una demostración metodológica y no sirve para decidir créditos; la PD está en la escala
 de la tasa de default de la muestra de train, no de la cartera de un banco; los valores fuera del rango de

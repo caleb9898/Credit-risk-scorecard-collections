@@ -73,8 +73,16 @@ def load_examples() -> dict[str, dict]:
     return load_config("app_examples")["examples"]
 
 
+def _number(name: str, value) -> float:
+    """``value`` as a float; empty cells and text raise a ValueError that names the field."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name}: {value!r} is not a number") from None
+
+
 def _check(name: str, values, minimum: float | None = None) -> list[float]:
-    values = [float(v) for v in values]
+    values = [_number(name, v) for v in values]
     if len(values) != N_INPUT_MONTHS:
         raise ValueError(f"{name}: expected {N_INPUT_MONTHS} months, got {len(values)}")
     if not all(isfinite(v) for v in values):
@@ -86,7 +94,7 @@ def _check(name: str, values, minimum: float | None = None) -> list[float]:
 
 def client_frame(limit: float, delayed, bills, payments) -> pd.DataFrame:
     """One row with the raw columns the scorecard features need (see the module docstring)."""
-    limit = float(limit)
+    limit = _number("limit", limit)
     if not isfinite(limit) or limit <= 0:
         raise ValueError("limit: the credit limit must be a positive number")
     delayed = list(delayed)

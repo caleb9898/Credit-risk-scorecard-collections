@@ -44,8 +44,10 @@ def test_app_scores_each_example_like_the_library(key):
 def test_changing_an_input_changes_the_score():
     app = run_app()
     start = next(iter(scoring.load_examples().values()))["client"]  # first example is shown first
+    assert metric(app, "Puntaje") == str(expected(start).score)
     app.checkbox[0].check().run()  # August: late
     client = {**start, "delayed": [True, *start["delayed"][1:]]}
+    assert expected(client).score != expected(start).score
     assert metric(app, "Puntaje") == str(expected(client).score)
     app.number_input[0].set_value(500_000).run()
     client["limit"] = 500_000

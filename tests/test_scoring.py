@@ -139,6 +139,9 @@ def test_features_match_the_model_pipeline_on_training_rows(card):
         ({"bills": [1, 2, 3]}, "bills"),
         ({"delayed": [True] * 4}, "delayed"),
         ({"bills": [1, 2, float("inf"), 4, 5]}, "bills"),
+        ({"bills": [1, None, 3, 4, 5]}, "bills"),
+        ({"payments": ["abc", 0, 0, 0, 0]}, "payments"),
+        ({"limit": None}, "limit"),
     ],
 )
 def test_invalid_inputs_are_rejected(change, message):
@@ -151,3 +154,13 @@ def test_examples_are_valid_clients(card):
     assert len(examples) >= 3
     for example in examples.values():
         score_of(card, example["client"])
+
+
+def test_examples_are_not_rows_of_the_training_data():
+    # The examples are written by hand (ADR-021); none may copy a client of the data.
+    train = load_train()
+    columns = [f"BILL_AMT{k}" for k in range(2, 7)] + [f"PAY_AMT{k}" for k in range(1, 6)]
+    rows = set(map(tuple, train[columns].to_numpy(dtype=float)))
+    for example in scoring.load_examples().values():
+        client = example["client"]
+        assert tuple(map(float, client["bills"] + client["payments"])) not in rows
