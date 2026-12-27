@@ -1,0 +1,43 @@
+{
+  "ansi_mode": "true",
+  "bands_equal": true,
+  "columns_equal": 24,
+  "default_parallelism": 6,
+  "java_version": "17.0.19",
+  "master": "local[*]",
+  "max_rel_diff_float_columns": 0.0,
+  "metrics_file": "reports/metrics/spark_parity.json",
+  "n_features": 24,
+  "note": "Local mode on one machine; timings describe this run only, not performance at scale.",
+  "parity_passed": true,
+  "platform": "Windows-11-10.0.22631-SP0",
+  "provenance": {
+    "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
+    "git_sha": "74a99bc0b61eb812e516b49a1e08869241f86888",
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.5.4",
+      "optbinning": "1.0.0",
+      "pandas": "3.1.1",
+      "python": "3.13.14",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "seed": 20261004,
+    "uncommitted_code_changes": false
+  },
+  "python": "3.13.14",
+  "rows_compared": 24000,
+  "rows_in_pandas": 24000,
+  "rows_in_spark": 24000,
+  "run_at_utc": "2026-12-27T03:34:14+00:00",
+  "scores_equal": true,
+  "spark_version": "4.3.0",
+  "timings_seconds": {
+    "features_s": 9.87,
+    "scoring_s": 0.76,
+    "session_start_s": 7.94
+  }
+}
