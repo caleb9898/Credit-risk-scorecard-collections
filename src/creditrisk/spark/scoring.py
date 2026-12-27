@@ -1,10 +1,10 @@
 """Batch scoring with the published scorecard in Spark (ADR-022).
 
 The points table has 33 rows, so it is written into the query as one CASE expression per feature
-instead of joined: the effect is the same as broadcasting a small table to every executor, and no
-range join is needed. The rules follow ``creditrisk.models.scorecard``: a bin holds
-``lower <= value < upper``, missing values take the missing bin, and a band edge belongs to the
-band above it.
+instead of joined: the effect is similar to broadcasting a small table (every task gets the points
+inside the query), with no shuffle and no range join. The rules follow
+``creditrisk.models.scorecard``: a bin holds ``lower <= value < upper``, missing values take the
+missing bin, and a band edge belongs to the band above it.
 """
 
 from __future__ import annotations
@@ -41,5 +41,9 @@ def score_spark(features: DataFrame, table: pd.DataFrame, edges: list[int]) -> D
     total = reduce(lambda a, b: a + b, points)
     keep = [F.col(ROW_ID)] if ROW_ID in features.columns else []
     scored = features.select(*keep, total.alias("score"))
-    band = reduce(lambda a, b: a + b, [(F.col("score") >= e).cast("int") for e in edges]) + 1
-    return scored.withColumn("band", band)
+    return scored.withColumn("band", band_column(F.col("score"), edges))
+
+
+def band_column(score: Column, edges: list[int]) -> Column:
+    """Band of every score (1 = riskiest): one plus the number of edges at or below the score."""
+    return reduce(lambda a, b: a + b, [(score >= e).cast("int") for e in edges]) + 1

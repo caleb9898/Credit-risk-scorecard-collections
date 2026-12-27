@@ -9,7 +9,13 @@ import pytest
 
 pytest.importorskip("pyspark")
 
-from creditrisk.data.schema import BILL_COLS, PAY_COLS, PAYAMT_COLS  # noqa: E402
+from creditrisk.data.schema import (  # noqa: E402
+    BILL_COLS,
+    PAY_COLS,
+    PAYAMT_COLS,
+    SENSITIVE_COLS,
+    TARGET,
+)
 from creditrisk.data.split import load_train  # noqa: E402
 from creditrisk.features.engineering import build_features  # noqa: E402
 from creditrisk.models.scorecard import assign_band, load_scorecard, score  # noqa: E402
@@ -20,6 +26,13 @@ from creditrisk.spark.session import from_pandas, local_session, to_pandas  # no
 
 pytestmark = pytest.mark.spark
 RTOL = 1e-12
+TEXT_COLUMNS = {"EDUCATION", "STATUS_SEP", "STATUS_AUG"}
+INTEGER_COLUMNS = {"LIMIT_BAL", "AGE", "N_DELAY_MONTHS", "MAX_DELAY", "INACTIVE"}
+
+
+def train_inputs() -> pd.DataFrame:
+    """Training rows without the target and the sensitive attributes, as in the Spark stage."""
+    return load_train().drop(columns=[TARGET, *SENSITIVE_COLS])
 
 
 @pytest.fixture(scope="module")
@@ -85,8 +98,25 @@ def test_columns_follow_the_pandas_order(spark):
     assert list(got.columns) == list(build_features(pd.DataFrame([client()])).columns)
 
 
+def test_spark_column_types(spark):
+    from pyspark.sql import types as T
+
+    df = pd.DataFrame([client()])
+    schema = {
+        f.name: f.dataType
+        for f in spark_features.build_features_spark(from_pandas(spark, df)).schema
+    }
+    for name, kind in schema.items():
+        if name in TEXT_COLUMNS:
+            assert isinstance(kind, T.StringType), name
+        elif name in INTEGER_COLUMNS or name == "ROW_ID":
+            assert isinstance(kind, T.LongType), name
+        else:
+            assert isinstance(kind, T.DoubleType), name
+
+
 def test_full_training_data_matches_pandas(spark):
-    train = load_train()
+    train = train_inputs()
     got = to_pandas(spark_features.build_features_spark(from_pandas(spark, train)))
     result = compare_frames(build_features(train), got, rtol=RTOL)
     assert parity_passed(result), result
@@ -95,7 +125,7 @@ def test_full_training_data_matches_pandas(spark):
 
 def test_batch_score_and_band_match_the_published_card(spark):
     table, _, edges = load_scorecard()
-    train = load_train()
+    train = train_inputs()
     expected_score = score(table, build_features(train)).to_numpy()
     features = spark_features.build_features_spark(from_pandas(spark, train))
     scored = to_pandas(spark_scoring.score_spark(features, table, edges))
@@ -112,3 +142,28 @@ def test_scoring_handles_missing_ratios_and_bin_edges(spark):
     features = spark_features.build_features_spark(from_pandas(spark, df))
     got = to_pandas(spark_scoring.score_spark(features, table, edges))
     assert np.array_equal(got["score"].to_numpy(), expected)
+    assert np.array_equal(got["band"].to_numpy(), assign_band(expected, edges))
+
+
+def test_band_edges_belong_to_the_band_above(spark):
+    from pyspark.sql import functions as F
+
+    _, _, edges = load_scorecard()
+    scores = sorted({s for e in edges for s in (e - 1, e)} | {0, 1000})
+    sdf = spark.createDataFrame([(s, s) for s in scores], "ROW_ID long, score long")
+    got = to_pandas(sdf.select("ROW_ID", spark_scoring.band_column(F.col("score"), edges)))
+    assert np.array_equal(got.iloc[:, 0].to_numpy(), assign_band(scores, edges))
+
+
+def test_missing_value_without_a_missing_bin_stops_the_job(spark):
+    table, _, edges = load_scorecard()
+    no_missing_bin = table[~(table["feature"].eq("PAY_RATIO_1") & table["is_missing"])]
+    df = pd.DataFrame([client()])  # nothing billed: PAY_RATIO_1 is missing
+    features = spark_features.build_features_spark(from_pandas(spark, df))
+    with pytest.raises(Exception, match="no missing bin"):
+        to_pandas(spark_scoring.score_spark(features, no_missing_bin, edges))
+
+
+def test_session_refuses_to_reuse_an_active_one(spark):
+    with pytest.raises(RuntimeError, match="already active"), local_session("second"):
+        pass

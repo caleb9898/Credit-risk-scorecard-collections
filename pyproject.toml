@@ -37,7 +37,7 @@ dev = [
   "streamlit>=1.32",       # the app test runs in the gate (ADR-021)
 ]
 app = ["streamlit>=1.32"]
-spark = ["pyspark>=3.5"]
+spark = ["pyspark>=4.0"]   # ANSI mode by default from 4.0 (ADR-022)
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -65,3 +65,4 @@ extend-ignore-names = ["X", "X_*"]
 "notebooks/*" = ["E402", "E501"]
 # PySpark convention: functions as F, types as T.
 "src/creditrisk/spark/*" = ["N812"]
+"tests/test_spark_*.py" = ["N812"]

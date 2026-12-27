@@ -24,6 +24,7 @@ def test_identical_frames_pass():
     assert parity_passed(result)
     assert result["columns"]["x"] == {
         "kind": "float",
+        "same_kinds": True,
         "same_missing": True,
         "n_missing": 1,
         "max_abs_diff": 0.0,
@@ -79,3 +80,17 @@ def test_different_columns_or_rows_are_rejected():
         compare_frames(expected, got.drop(columns="x"), rtol=1e-12)
     with pytest.raises(ValueError, match="rows"):
         compare_frames(expected, got.iloc[:2], rtol=1e-12)
+
+
+def test_a_number_and_the_same_number_as_text_are_not_equal():
+    expected, got = frames()
+    got["n"] = got["n"].astype(str)  # 1 -> "1"
+    result = compare_frames(expected, got, rtol=1e-12)
+    assert not result["columns"]["n"]["same_kinds"]
+    assert not parity_passed(result)
+
+
+def test_integers_in_a_float_column_are_a_different_kind():
+    expected = pd.DataFrame({"x": [1.0, 2.0]})
+    got = pd.DataFrame({"x": pd.Series([1, 2], dtype=object)})
+    assert not parity_passed(compare_frames(expected, got, rtol=1e-12))

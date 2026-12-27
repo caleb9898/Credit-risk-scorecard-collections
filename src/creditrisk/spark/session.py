@@ -3,7 +3,8 @@
 Spark runs in local mode on one machine: this stage shows that the pipeline is portable to Spark,
 not how it performs at scale. Data moves between pandas and Spark as plain Python rows with an
 explicit schema, which avoids depending on PySpark's pandas conversion (it does not fully support
-pandas 3 yet) and never writes files through Hadoop (which on Windows needs extra binaries).
+pandas 3 yet, as PySpark 4.3 itself warns) and the job saves no results to disk (on Windows,
+writing with Spark needs Hadoop's ``winutils`` binaries).
 """
 
 from __future__ import annotations
@@ -23,8 +24,14 @@ ROW_ID = "ROW_ID"
 
 @contextmanager
 def local_session(app_name: str = "creditrisk", cores: int | str = "*") -> Iterator[SparkSession]:
-    """A local Spark session that is always stopped, even if the code inside fails."""
-    # Spark's Python workers must run with the same interpreter as the driver (the project venv).
+    """A new local Spark session that is always stopped, even if the code inside fails.
+
+    Refuses to start if another session is active: ``getOrCreate`` would silently reuse it, ignore
+    these settings and then stop it on exit. Sets ``PYSPARK_PYTHON`` and ``PYSPARK_DRIVER_PYTHON``
+    for the rest of the process, so Spark's Python workers use the project's interpreter.
+    """
+    if SparkSession.getActiveSession() is not None:
+        raise RuntimeError("a Spark session is already active; stop it first")
     os.environ["PYSPARK_PYTHON"] = sys.executable
     os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
     session = (

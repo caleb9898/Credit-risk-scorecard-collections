@@ -4,8 +4,10 @@ Same definitions, same column order (see that module and ADR-011). Only built-in
 are used, no Python UDFs, so Spark can optimise the whole query. Every feature depends only on the
 client's own row: nothing is fitted, so the job can run on any set of rows.
 
-Spark 4 runs in ANSI mode, where dividing by zero raises an error instead of returning null, so
-the payment ratios divide only when the statement is positive (null otherwise, like pandas NaN).
+Spark 4 runs in ANSI mode by default, where dividing by zero raises an error instead of returning
+null, so the payment ratios divide only when the previous month's statement is positive (null
+otherwise, like pandas NaN). The utilisation divides by ``LIMIT_BAL``: a zero limit would stop the
+job where pandas gives inf, but the smallest limit in the file is 10,000 (data-quality report).
 """
 
 from __future__ import annotations
