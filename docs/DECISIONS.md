@@ -940,3 +940,92 @@ de error son muy inciertos; la edad y el estado civil están relacionados y sus 
 solaparse; el mecanismo propuesto para las diferencias de calibración no se probó; la PD fuera de fold no
 es exactamente el modelo congelado y usa hiperparámetros elegidos con los mismos folds (ADR-015), así que
 los AUC pueden ser algo optimistas; solo se analiza cada atributo por separado, sin combinaciones.
+
+## ADR-020 — Política de punto de corte: costos supuestos, metas de recall y capacidad — *Aceptada*
+Contexto: la Fase 13 pide una política de punto de corte a partir de una grilla de ratios de costo, un
+punto de operación orientado a recall y el efecto de la política en la EL y en la tasa de default, con
+curvas de compensación en lugar de un único punto. ADR-013 fijó que la Fase 13 usa la PD de LightGBM, con
+la logística como comparación. Las cifras están en `reports/metrics/business_impact.json` y el análisis
+en `notebooks/12_business_impact.ipynb`.
+
+Decisiones:
+- **Qué decide el corte: una acción preventiva sobre cuentas vigentes** (por ejemplo, congelar la línea o
+  un contacto temprano), no la aprobación de solicitudes. Las cuentas del dataset ya fueron otorgadas y no
+  hay solicitudes rechazadas, así que una política de originación no se podría validar.
+- **Modelo de costos (SUPUESTO; sus resultados son SIMULACIÓN).** Una falsa alarma (cuenta marcada que no
+  cae en default) cuesta 1. R es el beneficio neto de actuar sobre una cuenta que caería en default frente
+  a no actuar, en falsas alarmas, con la grilla 2, 5, 10 y 20 (`config/assumptions.yaml`). R incluye qué
+  tan bien funciona la acción, que no se observa: si la acción no tuviera efecto, R sería 0 y no habría
+  ahorro. Los costos son por cuenta, no por monto. Con una PD calibrada, el umbral de costo mínimo es
+  1 / (1 + R) (umbral teórico, no se elige con los datos); además se busca el umbral de costo mínimo
+  observado, que se elige y se mide en las mismas cuentas y es algo optimista.
+- **Ahorro absoluto, no relativo.** El ahorro es la diferencia de costo entre la más barata de las reglas
+  sin modelo (no marcar a nadie o marcar a todos) y el umbral teórico, en falsas alarmas por cada 1,000
+  cuentas. Un ahorro en porcentaje dependería de dónde se ponga el cero de la escala de costos (por
+  ejemplo, si una cuenta bien marcada también paga el costo de la acción): los umbrales y el ahorro
+  absoluto no cambian, el porcentaje sí. Alternativa descartada: reportar el porcentaje con la matriz de
+  costos completa, que agrega un supuesto más sin cambiar la decisión.
+- **Capacidad y R implícito.** Para las capacidades de ADR-012 (marcar el 10%, 20% o 30% de mayor PD) se
+  reporta el R para el que ese corte sería el teórico, 1 / umbral − 1, válido si la PD está calibrada. La
+  curva del porcentaje marcado según R (de 1 a 30) usa el umbral teórico; el mínimo observado, que salta
+  entre R vecinos porque la curva de costo es plana, se muestra como referencia.
+- **Metas de recall (SUPUESTO): 50%, 60%, 70% y 80%** de los defaults. El umbral es el más alto que
+  alcanza la meta, así que en train la meta se cumple por construcción.
+- **Efecto en la tasa de default y en la EL, como concentración del riesgo**, comparando medidas del mismo
+  tipo: la exposición en default capturada (observada, salvo por el CCF de la EAD) con el recall, y la EL en
+  las cuentas marcadas (estimación con CCF 50% y LGD 55%, SUPUESTOS de ADR-015) con la proporción de la PD
+  en las marcadas. Las dos se reportan para toda la grilla de CCF; con una LGD común, la proporción de EL no
+  depende de la LGD. **No se calcula pérdida evitada:** requeriría un efecto de tratamiento, que la Fase 10
+  trata como SIMULACIÓN (ADR-017).
+- **Datos: PD fuera de fold de train** (24,000 cuentas, repetición 1). El test no se usa: fijar un umbral
+  es una decisión. Los resultados de test ya guardados para los puntos de operación de ADR-012
+  (`pd_gbm_test.json`) no se leen en este análisis.
+- **Incertidumbre:** intervalos bootstrap del 95% (1,000 réplicas) que remuestrean cuentas con la PD fija.
+  En las tablas de cada punto el umbral queda fijo. El ahorro y la diferencia de costo entre modelos usan
+  el umbral teórico, que es fijo; en cada réplica se recalcula la tasa de default, y con ella la regla sin
+  modelo más barata. Para el punto de costo mínimo, el R implícito y las diferencias entre modelos por
+  capacidad y por meta de recall, el umbral se vuelve a elegir en cada réplica. Los dos modelos usan las
+  mismas cuentas (bootstrap pareado, como pide la comparación de modelos de las normas de rigor).
+
+Resultados (PD LightGBM fuera de fold; R, metas de recall, CCF y LGD son SUPUESTOS):
+- Marcar el 20% de mayor PD captura el 46.7% de los defaults (45.4% a 48.0%); las cuentas que quedan sin
+  marcar tienen una tasa de default de 14.7%, frente a 22.1% en toda la cartera.
+- El umbral teórico y el de costo mínimo observado casi coinciden (0.333 frente a 0.349 con R = 2; 0.167
+  frente a 0.166 con R = 5), coherente con la calibración de ADR-013 (pendiente 0.961). Con la logística y
+  R = 20 los umbrales no se pueden comparar así: ninguna PD logística baja de 0.048, de modo que el umbral
+  teórico marca el 100% y el intervalo del observado no puede bajar de la PD más baja (0.067); en
+  porcentaje marcado, el 100% queda dentro del intervalo del observado (97.7% a 100%).
+- La curva de costo es plana cerca del mínimo: con R = 5, el porcentaje marcado en el costo mínimo tiene un
+  intervalo de 46.2% a 57.9%.
+- Ahorro del umbral teórico frente a la mejor regla sin modelo (SIMULACIÓN), por cada 1,000 cuentas: 110.1
+  falsas alarmas con R = 2 (101.4 a 119.1), 183.1 con R = 5 (165.8 a 200.5), 29.9 con R = 10 (14.3 a 46.8)
+  y −1.0 con R = 20 (−5.2 a 2.4), que no se distingue de cero: con R = 20 conviene marcar el 99.7% de las
+  cuentas y el modelo ya no cambia la decisión.
+- Si la PD está calibrada, marcar el 20% es exactamente el corte teórico con R = 1.9 (1.8 a 2.0); el 10%,
+  con R = 1.0 (0.9 a 1.0); el 30%, con R = 3.5 (3.4 a 3.6). Si actuar a tiempo vale más, el corte lo fija
+  la capacidad y no el costo, y eso tiene un precio (SIMULACIÓN): con R = 5, marcar el 20% en lugar del
+  47.0% que marca el umbral teórico cuesta 90.8 falsas alarmas más por 1,000 cuentas, la mitad del ahorro;
+  con R = 10, marcar el 10%, el 20% o el 30% cuesta más que marcar a todos. Cerca del mínimo, en cambio, la
+  curva es plana y mover un poco el corte cuesta poco.
+- Llegar al 80% de los defaults exige marcar el 55.7% de las cuentas, y solo el 31.8% de las marcadas cae
+  en default.
+- Al 10% marcado, la exposición en default capturada va de 32.1% (CCF 0%) a 19.8% (CCF 100%), frente a un
+  recall de 28.2%; desde CCF 25% queda por debajo. La EL en las marcadas frente a la proporción de PD
+  (28.8%) sigue el mismo patrón. Que el riesgo esté menos concentrado en dinero que en cuentas depende del
+  crédito no usado que se suponga girado.
+- LightGBM frente a la logística (pareado): 1.2 puntos más de recall al 20% marcado (0.6 a 1.9); 5.3 puntos
+  menos de cuentas marcadas para llegar al 80% de los defaults (3.8 a 6.7); con el umbral teórico, costo
+  menor con R de 2 a 10 (con R = 5, 48.3 falsas alarmas menos por 1,000 cuentas, 36.5 a 59.3) y sin
+  diferencia distinguible con R = 20. La diferencia de costo mezcla el orden de las cuentas con la
+  calibración de cada modelo.
+
+Limitaciones: R y las metas de recall son supuestos, el ahorro es SIMULACIÓN (cero si la acción no tuviera
+efecto) y los costos ignoran el monto; nada de lo reportado es pérdida evitada; el costo mínimo observado
+es optimista porque se elige y se mide en las mismas cuentas; los intervalos de las tablas de capacidad y
+de recall fijan un umbral elegido con los datos y ninguno incluye la incertidumbre de reajustar el modelo;
+la PD fuera de fold usa hiperparámetros elegidos con los mismos folds (ADR-012, ADR-013), así que el
+desempeño puede ser algo optimista; los umbrales están en la escala de la PD fuera de fold y, para aplicar
+una capacidad con el modelo congelado, habría que volver a fijarlos por cuantil en train; la tasa de
+default de la muestra (22.1%) no representa la cartera de un banco, así que cuántas cuentas superan cada
+umbral cambiaría en otra cartera; un solo mes de horizonte y una definición de default que la fuente no
+documenta (`docs/DATA.md`).
