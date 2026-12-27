@@ -1078,3 +1078,63 @@ de la tasa de default de la muestra de train, no de la cartera de un banco; los 
 train caen en el tramo extremo de cada variable y la app no avisa cuando un cliente es distinto de los de
 train; los códigos de razón son ilustrativos y no siguen ninguna norma de notificación al cliente; muestra
 el scorecard logístico, que discrimina menos que LightGBM (ADR-013).
+
+## ADR-022 — Etapa en PySpark: variables y puntuación en lote, con paridad exacta — *Aceptada*
+Contexto: la Fase 15 lleva a PySpark el pipeline de variables, con una sesión local de Spark (ADR-006).
+El código está en `src/creditrisk/spark/`, los resultados en `reports/metrics/spark_parity.json` y el
+registro de la ejecución en `docs/evidence/spark_local_run.json`. Se corre con
+`python -m creditrisk.spark.run`.
+
+Decisiones:
+- **Todas las variables candidatas** de `build_features` (24, ADR-011), con las mismas definiciones y el
+  mismo orden de columnas. Todas se calculan fila por fila sin ajustar nada, así que se pueden llevar a
+  Spark sin riesgo de leakage. Alternativa descartada: solo las 5 del scorecard, que no sería un pipeline.
+- **También la puntuación en lote con el scorecard publicado** (puntaje y banda), porque es un uso habitual
+  de Spark en una cartera y da una comprobación fuerte: el puntaje tiene que coincidir exactamente. Como la
+  tabla de puntos tiene 33 filas, se escribe en la consulta como una expresión `CASE` por variable en lugar
+  de unirla con un join. El efecto es parecido a un broadcast: cada tarea recibe los puntos dentro de la
+  consulta, sin shuffle ni join por rangos.
+- **Solo las 24,000 cuentas de train.** Para mostrar que el código es portable no hace falta el conjunto
+  de test, y el test de guarda (`tests/test_test_set_guard.py`) solo permite cargar las 30,000 filas en una
+  lista corta de archivos. Spark recibe solo las columnas que usan las variables: ni el default ni los
+  atributos sensibles (ADR-002).
+- **Spark parte de los datos ya limpios** (ADR-008), que entrega `load_train()`. Spark no lee `.xls` de
+  forma nativa, y reimplementar la limpieza duplicaría sus reglas. Los datos pasan de pandas a Spark y de
+  vuelta como filas de Python con un esquema explícito: así no se depende de la conversión de PySpark con
+  pandas (PySpark 4.3 avisa que todavía no soporta del todo pandas 3), y el job no guarda resultados en
+  disco (en Windows, escribir con Spark exige los binarios de Hadoop, `winutils`).
+- **Solo funciones nativas de Spark**, sin UDF de Python, para que Spark optimice toda la consulta. Desde
+  Spark 4.0 el modo ANSI viene activado (la corrida registra `ansi_mode: true`, y se exige `pyspark>=4.0`):
+  dividir por cero da error, así que las razones de pago dividen solo cuando el estado de cuenta del mes
+  anterior es positivo y quedan en nulo en caso contrario, igual que el NaN de pandas.
+- **Criterio de paridad, fijado en el código antes de la corrida guardada:** cada celda con el mismo tipo
+  de valor (entero, decimal o texto, para que el número 1 y el texto "1" no cuenten como iguales); enteros
+  y textos idénticos; los faltantes (NaN en pandas, nulo en Spark) en las mismas celdas; las columnas
+  decimales con una diferencia relativa de 1e-12 como máximo, por si el orden de una suma cambia el último
+  dígito; puntaje y banda idénticos. Un test comprueba además los tipos del esquema de Spark.
+- **Los tests de Spark no corren en `make check`** (necesitan Java): se corren con `pytest -m spark`. La
+  comparación de paridad es de pandas puro y sus tests sí corren en el gate.
+
+Resultados (`reports/metrics/spark_parity.json`): en las 24,000 cuentas de train, las 24 variables
+coinciden. Las columnas decimales son idénticas (diferencia relativa máxima de 0), así que la tolerancia no
+se usó, y los faltantes caen en las mismas celdas (por ejemplo, 2,544 en `PAY_RATIO_1` y 1,125 en
+`PAY_RATIO_MEAN`). Los puntajes y las bandas son idénticos en todas las cuentas. El registro de la corrida
+guarda las versiones (Spark 4.3.0, Java 17, Python 3.13, Windows), el master `local[*]` y los tiempos, que
+describen solo esa corrida.
+
+Qué cambiaría a escala (sin probarlo aquí):
+- Leer de un almacenamiento columnar y particionado (Parquet o Delta) en lugar de un `.xls`, y escribir el
+  resultado ahí en lugar de traerlo al driver con `collect`.
+- Con datos de panel reales (una fila por cuenta y mes), los meses se calcularían con funciones de ventana
+  por cuenta, no con columnas anchas como las de este archivo.
+- La limpieza también pasaría a Spark, con sus reglas en un solo lugar.
+- Si la tabla de puntos creciera (muchas variables o tramos), se usaría un join por rangos con la tabla en
+  broadcast, que seguiría siendo pequeña frente a la cartera.
+- Particionar según el volumen y no fijar el número de particiones de shuffle a mano (aquí es 4 porque los
+  datos son pocos).
+- Revisar cada variable nueva copiada de pandas: los nulos pueden cambiar el resultado sin aviso, y el modo
+  ANSI hace fallar operaciones que en pandas dan NaN o infinito.
+
+Limitaciones: Spark corrió en modo local en una sola máquina; esto muestra que el pipeline es portable,
+no su desempeño a escala. La paridad se comprobó en las cuentas de train de este archivo. La limpieza y la
+partición siguen en pandas.

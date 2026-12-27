@@ -1,0 +1,238 @@
+{
+  "metrics": {
+    "data": "training rows only (ADR-022)",
+    "features": {
+      "columns": {
+        "AGE": {
+          "equal": true,
+          "kind": "exact",
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "EDUCATION": {
+          "equal": true,
+          "kind": "exact",
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "INACTIVE": {
+          "equal": true,
+          "kind": "exact",
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "LIMIT_BAL": {
+          "equal": true,
+          "kind": "exact",
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "MAX_DELAY": {
+          "equal": true,
+          "kind": "exact",
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "MONTHS_SINCE_DELAY": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 17821,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "N_DELAY_MONTHS": {
+          "equal": true,
+          "kind": "exact",
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "PAY_RATIO_1": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 2544,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "PAY_RATIO_2": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 2828,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "PAY_RATIO_3": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 3092,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "PAY_RATIO_4": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 3300,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "PAY_RATIO_5": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 3783,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "PAY_RATIO_MEAN": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 1125,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "STATUS_AUG": {
+          "equal": true,
+          "kind": "exact",
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "STATUS_SEP": {
+          "equal": true,
+          "kind": "exact",
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_1": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_2": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_3": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_4": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_5": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_6": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_MAX": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_MEAN": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        },
+        "UTIL_TREND": {
+          "equal": true,
+          "kind": "float",
+          "max_abs_diff": 0.0,
+          "max_rel_diff": 0.0,
+          "n_missing": 0,
+          "same_kinds": true,
+          "same_missing": true
+        }
+      },
+      "n_rows": 24000,
+      "rtol": 1e-12
+    },
+    "n_features": 24,
+    "n_rows": 24000,
+    "parity_passed": true,
+    "scores": {
+      "bands_equal": true,
+      "max_abs_score_diff": 0,
+      "n_rows": 24000,
+      "scores_equal": true
+    },
+    "spark_version": "4.3.0"
+  },
+  "provenance": {
+    "data_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
+    "git_sha": "b84802f65c9f9f7cfd2a325278d66865928fd02e",
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.5.4",
+      "optbinning": "1.0.0",
+      "pandas": "3.1.1",
+      "python": "3.13.14",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "seed": 20261004,
+    "uncommitted_code_changes": false
+  }
+}

@@ -23,6 +23,15 @@ make check
 make notebooks
 ```
 
+## Etapa en PySpark
+El pipeline de variables y la puntuación en lote también están escritos en PySpark
+(`src/creditrisk/spark/`). **Spark corrió en modo local, en una sola máquina** (ADR-006): eso muestra
+que el pipeline se puede llevar a Spark, no cómo rinde a escala. Resultado de la paridad con pandas:
+[`reports/metrics/spark_parity.json`](reports/metrics/spark_parity.json); registro de la ejecución:
+[`docs/evidence/spark_local_run.json`](docs/evidence/spark_local_run.json). Se corre con
+`python -m creditrisk.spark.run` y se prueba con `pytest -m spark` (necesita Java y
+`pip install -e ".[spark]"`).
+
 ## Cita de los datos
 Yeh, I. C., & Lien, C. H. (2009). The comparisons of data mining techniques for the predictive
 accuracy of probability of default of credit card clients. *Expert Systems with Applications*,
