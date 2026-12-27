@@ -44,7 +44,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m \"not spark\""  # Spark tests need Java: run them with pytest -m spark
 markers = [
   "spark: tests that need a local Spark session (run with: pytest -m spark)",
 ]
@@ -63,3 +63,5 @@ extend-ignore-names = ["X", "X_*"]
 
 [tool.ruff.lint.per-file-ignores]
 "notebooks/*" = ["E402", "E501"]
+# PySpark convention: functions as F, types as T.
+"src/creditrisk/spark/*" = ["N812"]
