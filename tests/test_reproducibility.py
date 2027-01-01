@@ -47,6 +47,8 @@ def test_provenance_is_ignored_but_tells_which_files_were_rerun(tmp_path):
     assert result["same"] == {"rerun": True, "identical": True, "n_differences": 0}
     assert result["changed"]["n_differences"] == 1
     assert not result["changed"]["identical"]
+    assert result["changed"]["max_abs_diff_up_to_1"] == 1
+    assert result["changed"]["changed_sections"] == ["x"]
     assert result["untouched"] == {"rerun": False, "identical": True, "n_differences": 0}
 
 

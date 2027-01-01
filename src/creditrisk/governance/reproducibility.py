@@ -1,11 +1,14 @@
 """Compare the committed metrics with the ones a clean clone produces (ADR-023).
 
-    python -m creditrisk.governance.reproducibility <folder of the clean clone> exact
-    python -m creditrisk.governance.reproducibility <folder of the clean clone> latest
+    python -m creditrisk.governance.reproducibility <folder of the clean clone> <kind>
 
-Run it after executing every notebook in the clone. ``exact`` is a clone installed with
-``requirements-lock.txt``; ``latest`` is one installed with the newest versions available. Each one
-is saved under its name in ``docs/evidence/reproducibility_check.json``.
+Kinds of clone, each saved under its name in ``docs/evidence/reproducibility_check.json``:
+- ``exact``: installed with ``requirements-lock.txt``, every notebook executed;
+- ``latest``: installed with the newest versions available, every notebook executed;
+- ``only_optbinning`` and ``only_numpy``: the exact versions except that library, in its newest
+  version, with only the binning notebook executed. They look for the cause of a difference.
+
+It reads the saved test results too, only to compare them: no decision is taken here.
 
 The provenance block is left out of the comparison (the commit changes by design), but it tells
 which files the notebooks wrote again. Exits with status 1 if a metric differs, or if no file was
@@ -15,6 +18,7 @@ written again, so that neither is missed.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -23,7 +27,7 @@ from creditrisk.config import REPO_ROOT
 from creditrisk.reporting import METRICS_DIR
 
 EVIDENCE_FILE = REPO_ROOT / "docs" / "evidence" / "reproducibility_check.json"
-VERSIONS = ("exact", "latest")
+KINDS = ("exact", "latest", "only_optbinning", "only_numpy")
 
 
 def _is_number(value) -> bool:
@@ -80,6 +84,11 @@ def visible_changes(found: list[dict]) -> list[dict]:
     return visible
 
 
+def _section(path: str) -> str:
+    """The first three levels of a path, without list positions."""
+    return ".".join(re.sub(r"\[\d+\]", "", path).split(".")[:3])
+
+
 def compare_folders(saved_dir: Path, rerun_dir: Path, rerun_sha: str) -> dict[str, dict]:
     """Per metrics file: was it written again by the clone, and are its metrics identical?"""
     names = {p.stem for p in Path(saved_dir).glob("*.json")}
@@ -100,6 +109,16 @@ def compare_folders(saved_dir: Path, rerun_dir: Path, rerun_sha: str) -> dict[st
         if found:
             sizes = [d["rel_diff"] for d in found if d["rel_diff"] is not None]
             result[name]["max_rel_diff"] = max(sizes) if sizes else None
+            # Relative sizes mislead when the saved value is almost zero: keep the absolute one too.
+            result[name]["max_abs_diff_up_to_1"] = max(
+                (
+                    abs(d["rerun"] - d["saved"])
+                    for d in found
+                    if d["rel_diff"] is not None and abs(d["saved"]) <= 1
+                ),
+                default=None,
+            )
+            result[name]["changed_sections"] = sorted({_section(d["path"]) for d in found})
             result[name]["visible_changes"] = visible_changes(found)
     return result
 
@@ -119,7 +138,7 @@ def check_clone(clone: Path) -> dict:
     return {
         "clone_git_sha": sha,
         "library_versions": saved["provenance"]["library_versions"],
-        "n_notebooks": len(list((clone / "notebooks").glob("*.ipynb"))),
+        "n_notebooks_in_clone": len(list((clone / "notebooks").glob("*.ipynb"))),
         "n_files": len(files),
         "n_rerun": len(rerun),
         "n_rerun_identical": sum(files[name]["identical"] for name in rerun),
@@ -131,8 +150,11 @@ def check_clone(clone: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if len(args) != 2 or args[1] not in VERSIONS:
-        print("Usage: python -m creditrisk.governance.reproducibility <clean clone> exact|latest")
+    if len(args) != 2 or args[1] not in KINDS:
+        print(
+            "Usage: python -m creditrisk.governance.reproducibility <clean clone> "
+            + "|".join(KINDS)
+        )
         return 2
     check = check_clone(Path(args[0]))
     evidence = {}

@@ -105,7 +105,7 @@
       "statsmodels": "0.15.0"
     },
     "n_files": 18,
-    "n_notebooks": 12,
+    "n_notebooks_in_clone": 12,
     "n_rerun": 16,
     "n_rerun_identical": 16,
     "n_visible_changes": 0,
@@ -118,7 +118,18 @@
     "clone_git_sha": "836c6eed8ca05ba85935ab2294c7c162e801256c",
     "files": {
       "business_impact": {
+        "changed_sections": [
+          "model_gaps.flag_rate_logistic_minus_lightgbm.low",
+          "model_gaps.recall_lightgbm_minus_logistic.low",
+          "models.logistic.by_capacity",
+          "models.logistic.by_cost_ratio",
+          "models.logistic.by_recall_target",
+          "models.logistic.el_total",
+          "models.logistic.oof_auc",
+          "models.logistic.ratio_curve"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 0.00045833333333333837,
         "max_rel_diff": 0.006006456941211256,
         "n_differences": 125,
         "rerun": true,
@@ -132,7 +143,13 @@
         ]
       },
       "collections": {
+        "changed_sections": [
+          "EMPIRICAL.ranking.auc",
+          "EMPIRICAL.ranking.auc_within_aug_bucket",
+          "EMPIRICAL.ranking.auc_within_aug_current"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 1.0526489434670161e-05,
         "max_rel_diff": 1.637615068124207e-05,
         "n_differences": 16,
         "rerun": true,
@@ -144,14 +161,41 @@
         "rerun": true
       },
       "expected_loss": {
+        "changed_sections": [
+          "exposure_check.predicted",
+          "exposure_check.ratio",
+          "exposure_check.ratio_high",
+          "exposure_check.ratio_low",
+          "oof_auc.logistic",
+          "reference.el_logistic"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 1.2596930990538269e-06,
         "max_rel_diff": 1.7550827635579482e-06,
         "n_differences": 22,
         "rerun": true,
         "visible_changes": []
       },
       "fairness": {
+        "changed_sections": [
+          "models.logistic.by_capacity",
+          "models.logistic.groups",
+          "models.logistic.overall",
+          "proxy_auc.AGE_BAND.21-29",
+          "proxy_auc.AGE_BAND.30-39",
+          "proxy_auc.AGE_BAND.40-49",
+          "proxy_auc.AGE_BAND.50+",
+          "proxy_auc.EDUCATION.graduate_school",
+          "proxy_auc.EDUCATION.high_school",
+          "proxy_auc.EDUCATION.others",
+          "proxy_auc.EDUCATION.university",
+          "proxy_auc.MARRIAGE.married",
+          "proxy_auc.MARRIAGE.others",
+          "proxy_auc.MARRIAGE.single",
+          "proxy_auc.SEX.female"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 0.0006071631363255836,
         "max_rel_diff": 1.2384858889414312,
         "n_differences": 341,
         "rerun": true,
@@ -182,7 +226,12 @@
         "rerun": true
       },
       "pd_gbm_cv": {
+        "changed_sections": [
+          "cv.champion_auc_repeat_1",
+          "cv.difference_challenger_minus_champion.auc"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 1.568821785539326e-06,
         "max_rel_diff": 6.859208364853588e-05,
         "n_differences": 4,
         "rerun": true,
@@ -194,7 +243,11 @@
         "rerun": true
       },
       "pd_logistic_cv": {
+        "changed_sections": [
+          "models.champion.cv"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 2.5193861981076537e-06,
         "max_rel_diff": 0.0003035103289440808,
         "n_differences": 25,
         "rerun": true,
@@ -206,7 +259,13 @@
         "rerun": true
       },
       "scorecard": {
+        "changed_sections": [
+          "bands_oof.mean_pd",
+          "bands_oof_before_p_value_rule.mean_pd",
+          "initial_bands_oof.mean_pd"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 4.375535337414194e-06,
         "max_rel_diff": 2.574118193275245e-05,
         "n_differences": 16,
         "rerun": true,
@@ -228,7 +287,16 @@
         "rerun": false
       },
       "stability": {
+        "changed_sections": [
+          "development_auc.logistic",
+          "scenarios.logistic.auc",
+          "scenarios.logistic.auc_ci",
+          "scenarios.logistic.calibration",
+          "scenarios.logistic.mean_pd",
+          "scenarios.logistic.psi_pd"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 0.0032913896296769968,
         "max_rel_diff": 0.036287326383096966,
         "n_differences": 76,
         "rerun": true,
@@ -247,14 +315,28 @@
         "rerun": true
       },
       "stress": {
+        "changed_sections": [
+          "scenarios.logistic.el_adverse",
+          "scenarios.logistic.el_adverse_vs_base",
+          "scenarios.logistic.el_reference",
+          "scenarios.logistic.el_reference_vs_base",
+          "scenarios.logistic.log_odds_shift",
+          "scenarios.logistic.mean_pd"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 2.2589942105799565e-07,
         "max_rel_diff": 1.0314364205429851,
         "n_differences": 23,
         "rerun": true,
         "visible_changes": []
       },
       "woe_iv": {
+        "changed_sections": [
+          "fold_stability.iv_fit_mean",
+          "vif_shortlist.UTIL_2"
+        ],
         "identical": false,
+        "max_abs_diff_up_to_1": 4.597778747450487e-07,
         "max_rel_diff": 2.173794277742926e-06,
         "n_differences": 2,
         "rerun": true,
@@ -273,7 +355,7 @@
       "statsmodels": "0.15.0"
     },
     "n_files": 18,
-    "n_notebooks": 12,
+    "n_notebooks_in_clone": 12,
     "n_rerun": 16,
     "n_rerun_identical": 6,
     "n_visible_changes": 5,
@@ -282,5 +364,277 @@
       "split"
     ]
   },
-  "note": "Provenance, figures and notebook outputs are not compared."
+  "note": "Provenance, figures and notebook outputs are not compared.",
+  "only_numpy": {
+    "clone_git_sha": "836c6eed8ca05ba85935ab2294c7c162e801256c",
+    "files": {
+      "business_impact": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "collections": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "data_quality": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "expected_loss": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "fairness": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "interpretability": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "pd_gbm_cv": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "pd_gbm_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "pd_logistic_cv": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "pd_logistic_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "scorecard": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "scorecard_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "spark_parity": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "split": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "stability": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "stability_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "stress": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "woe_iv": {
+        "changed_sections": [
+          "vif_shortlist.UTIL_2"
+        ],
+        "identical": false,
+        "max_abs_diff_up_to_1": null,
+        "max_rel_diff": 3.7999406405711173e-16,
+        "n_differences": 1,
+        "rerun": true,
+        "visible_changes": []
+      }
+    },
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.6.0",
+      "optbinning": "1.0.0",
+      "pandas": "3.1.1",
+      "python": "3.13.14",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "n_files": 18,
+    "n_notebooks_in_clone": 12,
+    "n_rerun": 1,
+    "n_rerun_identical": 0,
+    "n_visible_changes": 0,
+    "not_rerun_by_the_notebooks": [
+      "business_impact",
+      "collections",
+      "data_quality",
+      "expected_loss",
+      "fairness",
+      "interpretability",
+      "pd_gbm_cv",
+      "pd_gbm_test",
+      "pd_logistic_cv",
+      "pd_logistic_test",
+      "scorecard",
+      "scorecard_test",
+      "spark_parity",
+      "split",
+      "stability",
+      "stability_test",
+      "stress"
+    ]
+  },
+  "only_optbinning": {
+    "clone_git_sha": "0e01b654392f38681e094c93953c80c34fd7df23",
+    "files": {
+      "business_impact": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "collections": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "data_quality": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "expected_loss": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "fairness": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "interpretability": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "pd_gbm_cv": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "pd_gbm_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "pd_logistic_cv": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "pd_logistic_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "scorecard": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "scorecard_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "spark_parity": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "split": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "stability": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "stability_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "stress": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "woe_iv": {
+        "changed_sections": [
+          "fold_stability.iv_fit_mean"
+        ],
+        "identical": false,
+        "max_abs_diff_up_to_1": 4.597778747450487e-07,
+        "max_rel_diff": 2.173794277742926e-06,
+        "n_differences": 1,
+        "rerun": true,
+        "visible_changes": []
+      }
+    },
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.5.4",
+      "optbinning": "1.1.0",
+      "pandas": "3.1.1",
+      "python": "3.13.14",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "n_files": 18,
+    "n_notebooks_in_clone": 12,
+    "n_rerun": 1,
+    "n_rerun_identical": 0,
+    "n_visible_changes": 0,
+    "not_rerun_by_the_notebooks": [
+      "business_impact",
+      "collections",
+      "data_quality",
+      "expected_loss",
+      "fairness",
+      "interpretability",
+      "pd_gbm_cv",
+      "pd_gbm_test",
+      "pd_logistic_cv",
+      "pd_logistic_test",
+      "scorecard",
+      "scorecard_test",
+      "spark_parity",
+      "split",
+      "stability",
+      "stability_test",
+      "stress"
+    ]
+  }
 }
