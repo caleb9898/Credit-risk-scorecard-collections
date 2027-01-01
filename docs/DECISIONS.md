@@ -1138,3 +1138,42 @@ Qué cambiaría a escala (sin probarlo aquí):
 Limitaciones: Spark corrió en modo local en una sola máquina; esto muestra que el pipeline es portable,
 no su desempeño a escala. La paridad se comprobó en las cuentas de train de este archivo. La limpieza y la
 partición siguen en pandas.
+
+## ADR-023 — Documentación final, reproducibilidad y versión 1.0 — *Aceptada*
+Contexto: la Fase 16 cierra el proyecto con el README, la metodología, la model card final y una prueba de
+que otra persona puede obtener las mismas cifras desde un clon limpio.
+
+Decisiones:
+- **El README se genera** con `python -m creditrisk.governance.readme`: el texto está en una plantilla y
+  los resultados salen de `reports/metrics/*.json` y `docs/evidence/`. Un test falla si el README quedó
+  desactualizado, si la sección de resultados tiene un porcentaje o un decimal escrito a mano, o si un
+  enlace relativo no existe. La alternativa, escribirlo a mano, deja las cifras expuestas a quedar viejas.
+- **`docs/methodology.md` explica cómo y por qué, sin resultados.** Así cada cifra vive en un solo lugar.
+- **La model card pasa a la versión 1.0** e incluye el punto de corte, la app y PySpark.
+- **El generador del README lee resultados de test ya guardados**, solo para reportarlos. El test de guarda
+  lo permite en ese archivo e impide que otro módulo los obtenga a través de él.
+- **Prueba de reproducibilidad en clones limpios**, con un entorno nuevo en cada uno: se ejecutan todos los
+  notebooks y `python -m creditrisk.governance.reproducibility` compara cada valor de
+  `reports/metrics/*.json` con el publicado, sin la procedencia. Una comparación en la que los notebooks no
+  volvieron a escribir ningún archivo cuenta como fallo.
+- **Versiones exactas en `requirements-lock.txt`.** `pyproject.toml` sigue fijando solo versiones mínimas,
+  para no impedir el uso con otras; el lock se usa como lista de restricciones (`pip install ... -c`) cuando
+  se quieren las cifras exactas. Se descartó regenerar todo con las versiones nuevas: la siguiente
+  actualización de una librería traería el mismo problema.
+- **La versión 1.0 no depende de publicar la app.** El README dice que se probó en local.
+
+Resultados (`docs/evidence/reproducibility_check.json`; Windows, Python 3.13):
+- Con las versiones exactas, los 16 archivos que los notebooks vuelven a escribir tienen los mismos valores.
+- Con las versiones más recientes al hacer la prueba, 6 de 16 son idénticos. En los otros 10 cambian valores
+  ligados al modelo logístico, al binning y a los proxies de la auditoría de equidad; los resultados de test
+  son idénticos en los dos modelos. Solo 5 valores cambian al tercer decimal. El más visible es el PSI de la
+  PD logística en un escenario de deriva (ADR-018), de 0.091 a 0.094, todavía bajo el umbral de revisión de
+  0.10.
+- Causa: cambiando una librería a la vez en el notebook 02, optbinning 1.1.0 (frente a 1.0.0) cambia el IV
+  de una variable en los folds y numpy 2.6.0 (frente a 2.5.4) solo el último dígito de un VIF. En los demás
+  notebooks no se aisló la causa.
+
+Limitaciones: la prueba no compara figuras ni salidas de los notebooks, y se hizo en una sola máquina con
+Windows. El lock corresponde a Python 3.13: con otra versión de Python algunas librerías podrían no
+instalarse. `split.json` y `spark_parity.json` no los escriben los notebooks, así que no entran en la cuenta
+de 16.
