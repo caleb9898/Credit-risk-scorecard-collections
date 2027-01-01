@@ -394,6 +394,10 @@ las variables y los bins se eligieron con los mismos datos, y son algo optimista
 depende de la tasa de default de este archivo, que no se puede leer como la de la cartera del banco
 (`docs/DATA.md`); las fechas de registro de las variables son un SUPUESTO (ADR-009).
 
+Nota (Fase 16): decisiones posteriores autorizaron otros tres notebooks a usar `final_evaluation`: el 04 para
+evaluar el retador (ADR-013), el 05 para confirmar las bandas (ADR-014) y el 09 para comparar train y test sin
+el default (ADR-018). El test de guarda tiene la lista completa.
+
 ## ADR-013 — Retador LightGBM y criterio de campeón — *Aceptada*
 Contexto: la Fase 6 compara el campeón logístico (ADR-012) con un modelo más flexible, LightGBM, y
 decide con un criterio declarado de antemano cuál es el modelo de PD del proyecto. Las cifras de
@@ -489,7 +493,7 @@ Resultados en test (una sola evaluación, `reports/metrics/pd_gbm_test.json`):
   y pendiente 0.993. La tasa observada crece en todos los deciles salvo entre el 4 y el 5.
 - **Frente al campeón** (AUC 0.719, reproducido exactamente desde la Fase 5): diferencia pareada de
   AUC 0.025 (0.017 a 0.033), y 0.022 (0.015 a 0.029) sin gemelos. La diferencia de KS, 0.010
-  (−0.006 a 0.029), no es concluyente.
+  (−0.005 a 0.028), no es concluyente.
 - **Decisión según la regla:** se cumplen las cuatro condiciones, así que **LightGBM pasa a ser el
   modelo de PD del proyecto**, con el alcance por fase de la tabla de arriba; el scorecard de la Fase
   7 sigue siendo logístico. La estimación de la mejora supera 0.02, pero su intervalo incluye valores
