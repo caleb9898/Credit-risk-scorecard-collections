@@ -66,10 +66,11 @@ def test_only_listed_files_run_the_final_evaluation():
 
 def test_saved_test_results_are_read_only_by_the_final_evaluation():
     # Reading a test result to make a decision would be as bad as loading the test set.
-    # The model card only reports them; it takes no decision.
+    # The model card and the README only report them; they take no decision.
     allowed = {
         "src/creditrisk/models/final_evaluation.py",
         "src/creditrisk/governance/model_card.py",
+        "src/creditrisk/governance/readme.py",
     }
     for name in ("pd_logistic_test", "pd_gbm_test", "scorecard_test", "stability_test"):
         assert _files_using(name) <= allowed, name
@@ -114,3 +115,8 @@ def test_only_the_fairness_notebook_writes_the_model_card():
         "src/creditrisk/governance/model_card.py",
         "notebooks/11_fairness_audit.ipynb",
     }
+
+
+def test_no_analysis_uses_the_readme_generator():
+    # It reads saved test results too, so nothing else may reach them through it.
+    assert _files_using("governance.readme") <= {"src/creditrisk/governance/readme.py"}
