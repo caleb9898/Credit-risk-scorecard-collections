@@ -394,6 +394,10 @@ las variables y los bins se eligieron con los mismos datos, y son algo optimista
 depende de la tasa de default de este archivo, que no se puede leer como la de la cartera del banco
 (`docs/DATA.md`); las fechas de registro de las variables son un SUPUESTO (ADR-009).
 
+Nota (Fase 16): decisiones posteriores autorizaron otros tres notebooks a usar `final_evaluation`: el 04 para
+evaluar el retador (ADR-013), el 05 para confirmar las bandas (ADR-014) y el 09 para comparar train y test sin
+el default (ADR-018). El test de guarda tiene la lista completa.
+
 ## ADR-013 — Retador LightGBM y criterio de campeón — *Aceptada*
 Contexto: la Fase 6 compara el campeón logístico (ADR-012) con un modelo más flexible, LightGBM, y
 decide con un criterio declarado de antemano cuál es el modelo de PD del proyecto. Las cifras de
@@ -489,7 +493,7 @@ Resultados en test (una sola evaluación, `reports/metrics/pd_gbm_test.json`):
   y pendiente 0.993. La tasa observada crece en todos los deciles salvo entre el 4 y el 5.
 - **Frente al campeón** (AUC 0.719, reproducido exactamente desde la Fase 5): diferencia pareada de
   AUC 0.025 (0.017 a 0.033), y 0.022 (0.015 a 0.029) sin gemelos. La diferencia de KS, 0.010
-  (−0.006 a 0.029), no es concluyente.
+  (−0.005 a 0.028), no es concluyente.
 - **Decisión según la regla:** se cumplen las cuatro condiciones, así que **LightGBM pasa a ser el
   modelo de PD del proyecto**, con el alcance por fase de la tabla de arriba; el scorecard de la Fase
   7 sigue siendo logístico. La estimación de la mejora supera 0.02, pero su intervalo incluye valores
@@ -1138,3 +1142,49 @@ Qué cambiaría a escala (sin probarlo aquí):
 Limitaciones: Spark corrió en modo local en una sola máquina; esto muestra que el pipeline es portable,
 no su desempeño a escala. La paridad se comprobó en las cuentas de train de este archivo. La limpieza y la
 partición siguen en pandas.
+
+## ADR-023 — Documentación final, reproducibilidad y versión 1.0 — *Aceptada*
+Contexto: la Fase 16 cierra el proyecto con el README, la metodología, la model card final y una prueba de
+que otra persona puede obtener las mismas cifras desde un clon limpio.
+
+Decisiones:
+- **El README se genera** con `python -m creditrisk.governance.readme`: el texto está en una plantilla y
+  los resultados salen de `reports/metrics/*.json` y `docs/evidence/`. Un test falla si el README quedó
+  desactualizado, si la sección de resultados tiene un porcentaje o un decimal escrito a mano, o si un
+  enlace relativo no existe. La alternativa, escribirlo a mano, deja las cifras expuestas a quedar viejas.
+- **`docs/methodology.md` explica cómo y por qué, sin resultados.** Así cada cifra vive en un solo lugar.
+- **La model card pasa a la versión 1.0** e incluye el punto de corte, la app y PySpark.
+- **El generador del README lee resultados de test ya guardados**, solo para reportarlos. El test de guarda
+  lo permite en ese archivo e impide que otro módulo los obtenga a través de él.
+- **Prueba de reproducibilidad en clones limpios**, con un entorno nuevo en cada uno: se ejecutan todos los
+  notebooks y `python -m creditrisk.governance.reproducibility` compara cada valor de
+  `reports/metrics/*.json` con el publicado, sin la procedencia. Una comparación en la que los notebooks no
+  volvieron a escribir ningún archivo cuenta como fallo.
+- **Versiones exactas en `requirements-lock.txt`.** `pyproject.toml` sigue fijando solo versiones mínimas,
+  para no impedir el uso con otras; el lock se usa como lista de restricciones (`pip install ... -c`) cuando
+  se quieren las cifras exactas. Se descartó regenerar todo con las versiones nuevas: la siguiente
+  actualización de una librería traería el mismo problema.
+- **La versión 1.0 no depende de publicar la app.** El README dice que se probó en local.
+
+Resultados (`docs/evidence/reproducibility_check.json`; Windows, Python 3.13):
+- Con las versiones exactas, los 16 archivos que los notebooks vuelven a escribir tienen los mismos valores.
+- Con las versiones más recientes al hacer la prueba, 6 de 16 son idénticos, entre ellos los cuatro de test.
+  En los otros 10 cambian valores ligados al modelo logístico, al binning y a los proxies de la auditoría de
+  equidad. Entre los valores de hasta 1 en valor absoluto (tasas, AUC, PSI), la mayor diferencia absoluta es
+  0.0033. Algunas diferencias relativas son grandes solo porque el valor publicado es casi cero.
+- Un cambio cuenta como visible si altera el tercer decimal o, en valores mayores que 1, si supera 0.1%. Hay
+  5. El mayor es el PSI de la PD logística en un escenario de deriva (ADR-018), de 0.091 a 0.094, todavía
+  bajo el umbral de revisión de 0.10.
+- Para buscar la causa se repitió el notebook 02 cambiando una sola librería. Con optbinning 1.1.0 (en lugar
+  de 1.0.0) cambia el IV medio de una variable en los folds; con numpy 2.6.0 (en lugar de 2.5.4), solo el
+  último dígito de un VIF. En los demás notebooks no se aisló la causa.
+- Los clones son del commit 0e01b65 (versiones exactas) y del 836c6ee (más recientes). Entre ambos, y desde
+  entonces, no cambió el código que calcula métricas, solo el que genera y comprueba los documentos.
+
+Volver a ejecutar los notebooks repite las evaluaciones en test con los mismos modelos congelados. Los
+resultados fueron idénticos y no se tomó ninguna decisión a partir de ellos.
+
+Limitaciones: la prueba no compara figuras ni salidas de los notebooks, y se hizo en una sola máquina con
+Windows. El lock se comprobó solo con Python 3.13 y no se instala en versiones anteriores a 3.12.
+`split.json` y `spark_parity.json` no los escriben los notebooks, así que no entran en la cuenta de 16. El
+comparador también lee los resultados de test guardados, solo para compararlos.

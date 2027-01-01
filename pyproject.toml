@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "creditrisk"
-version = "0.1.0"
+version = "1.0.0"
 description = "Retail credit-risk workflow: PD scorecard, expected loss, interpretability, stability and collections strategy."
 readme = "README.md"
 requires-python = ">=3.10"

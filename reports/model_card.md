@@ -1,8 +1,8 @@
 <!-- Archivo generado por creditrisk.governance.model_card a partir de reports/metrics/*.json. No editar a mano. -->
-# Model card — PD de tarjetas de crédito (borrador)
+# Model card — PD de tarjetas de crédito (versión 1.0)
 
-**Responsable:** Caleb Samaniego. **Estado:** borrador de un proyecto de portafolio, no un modelo en
-producción. **Decisiones:** `docs/DECISIONS.md` (ADR-001 a ADR-019).
+**Responsable:** Caleb Samaniego. **Estado:** versión 1.0 de un proyecto de portafolio, no un modelo en
+producción. **Decisiones:** `docs/DECISIONS.md` (ADR-001 a ADR-023).
 
 > Esta model card **no es una evaluación de cumplimiento** de ninguna norma o regulación. Describe el
 > modelo, sus resultados y sus límites para que un lector pueda juzgarlo.
@@ -71,13 +71,26 @@ sin el ajuste.
   atributo no elimina toda su información.
 - Los modelos no se cambiaron por estos resultados.
 
-## 6. Supuestos
+## 6. Punto de corte e implementación
+- **Punto de corte** (PD de LightGBM fuera de fold en train, ADR-020). Marcar el 20% de las
+  cuentas con mayor PD captura el 46.7% (45.4% a 48.0%) de los defaults; las cuentas sin marcar tienen una tasa
+  de default de 14.7%. No hay un corte recomendado: depende de la capacidad y de cuánto
+  valga actuar a tiempo.
+- **SIMULACIÓN:** si la PD está calibrada, ese corte es el de menor costo cuando actuar sobre una cuenta que
+  caería en default vale 1.9 (1.8 a 2.0) falsas alarmas. Ese valor no se observa en los datos.
+- **App de demostración** (ADR-021): puntúa a un cliente hipotético con el scorecard logístico, no con la PD
+  principal. No sirve para decidir créditos.
+- **PySpark** (ADR-022): las 24 variables candidatas y el puntaje del scorecard coinciden
+  con los de pandas en las 24,000 cuentas de train. Spark corrió en modo local, en una sola
+  máquina: no muestra desempeño a escala. LightGBM no se llevó a Spark.
+
+## 7. Supuestos
 - La pérdida esperada usa una EAD aproximada con CCF 50.0% y una LGD de 55.0%: son **SUPUESTOS**, no
   estimaciones (ADR-004, ADR-015), y se reportan con grillas de sensibilidad.
-- El efecto del contacto de cobranza y los multiplicadores de estrés son **SUPUESTOS** usados en
-  **SIMULACIÓN** (ADR-017, ADR-018).
+- El efecto del contacto de cobranza, los multiplicadores de estrés y el valor de actuar a tiempo son
+  **SUPUESTOS** usados en **SIMULACIÓN** (ADR-017, ADR-018, ADR-020).
 
-## 7. Límites conocidos
+## 8. Límites conocidos
 - Un solo banco, una sola foto de 2005 y un default a un mes cuya definición la fuente no documenta.
 - Sin validación fuera de tiempo; la estabilidad entre train y test (PSI máximo 0.003) solo
   confirma que la partición es aleatoria.
@@ -85,7 +98,7 @@ sin el ajuste.
   por riesgo de fuga (ADR-009).
 - Las diferencias de calibración entre grupos de la sección 5 no se corrigieron.
 
-## 8. Monitoreo propuesto (ADR-018; umbrales que son reglas de práctica, sin cita)
+## 9. Monitoreo propuesto (ADR-018; umbrales que son reglas de práctica, sin cita)
 - PSI de la PD y CSI de las variables: vigilar desde 0.1, actuar desde 0.25.
 - Revisar si el AUC cae más de 0.03 frente al de desarrollo.
 - Recalibrar si los defaults observados se alejan de los esperados más que ±1.96 desviaciones.

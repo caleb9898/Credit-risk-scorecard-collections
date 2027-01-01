@@ -41,6 +41,14 @@ def test_key_numbers_match_the_saved_metrics(card):
     assert f"{fairness['proxy_auc']['SEX']['female']['auc']:.3f} para el sexo" in card
 
 
+def test_the_cut_off_and_spark_sections_match_the_saved_metrics(card):
+    policy = _metrics("business_impact")["models"]["lightgbm"]["by_capacity"]
+    recall = next(p["recall"] for p in policy if p["flag_share"] == 0.2)
+    assert f"captura el {100 * recall:.1f}%" in card
+    assert f"{_metrics('spark_parity')['n_rows']:,} cuentas de train" in card
+    assert "borrador" not in card and "SIMULACIÓN" in card
+
+
 def test_the_card_names_its_owner_and_makes_no_compliance_claim(card):
     assert "Caleb Samaniego" in card
     text = card.lower()
