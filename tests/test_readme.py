@@ -1,5 +1,6 @@
 """The README is generated from the saved metrics: its numbers and links must hold."""
 
+import json
 import re
 
 import pytest
@@ -57,3 +58,11 @@ def test_assumptions_and_simulations_are_labelled(text):
     assert "SUPUESTO" in text and "SIMULACIÓN" in text
     for word in ("estado del arte", "excelente", "innovador", "robusto"):
         assert word not in text.lower()
+
+
+def test_the_reproducibility_statements_match_the_evidence():
+    checks = json.loads(readme.REPRODUCIBILITY.read_text(encoding="utf-8"))
+    for kind in ("exact", "latest"):
+        for name in ("pd_logistic_test", "pd_gbm_test", "scorecard_test", "stability_test"):
+            result = checks[kind]["files"][name]
+            assert result["rerun"] and result["identical"], (kind, name)

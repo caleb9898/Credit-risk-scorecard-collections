@@ -36,7 +36,8 @@ El método completo está en [`docs/methodology.md`](docs/methodology.md), y cad
 alternativas, en [`docs/DECISIONS.md`](docs/DECISIONS.md) (ADR-001 a ADR-023).
 
 ## Resultados
-Entre paréntesis, intervalos del 95%.
+Entre paréntesis, intervalos del 95%, que no incluyen la variación de volver a ajustar el modelo. Las cifras
+sin paréntesis son estimaciones puntuales.
 
 ### Modelos de PD (test)
 | Medida | LightGBM | Logística (scorecard) | Diferencia pareada |
@@ -49,19 +50,19 @@ Entre paréntesis, intervalos del 95%.
 - Su PD media en test es 21.8%, frente a 22.1% de default observado, con una
   pendiente de calibración de 0.99 (ideal: 1).
 - El estado de pago de septiembre quedó fuera de los modelos porque puede contener información del
-  resultado (ADR-009). Tiene un precio visible: en la logística, incluirlo subiría el AUC de test en
-  0.044 (0.035 a 0.054).
+  resultado (ADR-009). En la logística, incluirlo sube el AUC de test en 0.044 (0.035 a 0.054). Si ese
+  dato fuera legítimo, esa diferencia sería el costo de excluirlo; si no lo es, no es un costo (ADR-012).
 
 ### Scorecard
 La logística se convirtió en una tabla de puntos con 7 bandas. En test, la tasa de default baja de
-63.3% en la banda 1 a 10.1% en la banda 7. El scorecard distingue bien el riesgo
+63.3% (59.2% a 67.1%) en la banda 1 a 10.1% (7.9% a 12.7%) en la banda 7. El scorecard distingue bien el riesgo
 alto y poco el bajo: no hay diferencia concluyente entre las bandas 5 y 6 ni entre las bandas 6 y 7.
 
 ![Distribución del puntaje y tasa de default por banda, en train](reports/figures/scorecard_distribution_and_bands.png)
 
 ### Punto de corte (train, con PD fuera de fold)
 Al marcar el 20% de las cuentas con mayor PD se captura el 46.7% (45.4% a 48.0%) de los defaults. Las
-cuentas sin marcar tienen una tasa de default de 14.7%, frente a 22.1% en toda la cartera.
+cuentas sin marcar tienen una tasa de default de 14.7% (14.2% a 15.3%), frente a 22.1% en toda la cartera.
 
 ![Defaults capturados y tasa de default de las cuentas sin marcar](reports/figures/policy_tradeoff.png)
 
@@ -72,8 +73,9 @@ cuentas frente a la mejor regla sin modelo. El resultado depende del supuesto (s
 
 ### Cobranza
 **Lo observado (train, con PD fuera de fold):**
-- De abril a agosto, el 29.9% (28.9% a 31.0%) de las cuentas con un atraso de 1 o 2 meses pasa a un estado sin
-  atraso al mes siguiente, y el 6.1% empeora.
+- De abril a agosto, el 29.9% (28.9% a 31.0%) de las cuentas-mes en el tramo de atraso 1–2 pasa a un estado
+  sin atraso al mes siguiente, y el 6.1% (5.7% a 6.6%) empeora. Agrupar los códigos de pago en tramos
+  es un SUPUESTO (ADR-017).
 - Con capacidad para contactar al 20% de las cuentas, priorizar por PD alcanza al 46.7% de
   los defaults, y priorizar por el tramo de mora de agosto, al 41.3%: una diferencia de
   5.4 (4.5 a 6.2) puntos porcentuales. La PD usa además la factura y el pago de septiembre, así que las dos
@@ -83,8 +85,9 @@ cuentas frente a la mejor regla sin modelo. El resultado depende del supuesto (s
 
 **SIMULACIÓN:** el efecto de un contacto no se puede medir con estos datos. Si evitara entre el
 5% y el 20% de los defaults contactados (SUPUESTO), el costo de equilibrio por
-contacto, en promedio de la campaña, iría de NT$ 885 a NT$ 5,547 según el
-efecto y la capacidad. Usa el CCF y la LGD supuestos de la sección siguiente.
+contacto, en promedio de la campaña, iría de NT$ 885 a NT$ 5,547, según el
+efecto y la capacidad (entre 5% y 30% de las cuentas, priorizadas por PD). Usa el CCF y la LGD
+supuestos de la sección siguiente.
 
 ### Pérdida esperada
 Con un CCF de 50% y una LGD de 55% (**SUPUESTOS**, no estimaciones), la pérdida esperada de las
@@ -95,15 +98,18 @@ variar el CCF de 0% a 100% y la LGD de 40% a 85%, va de 106 a 581 millones: camb
 ### Equidad
 El sexo, la edad, la educación y el estado civil no son variables de los modelos. Aun así, la PD de LightGBM
 tiene diferencias claras de calibración en 3 de los 13 grupos analizados, después de
-ajustar por comparaciones múltiples. No se corrigieron, y la auditoría no es una evaluación de
-cumplimiento. El detalle está en la [model card](reports/model_card.md).
+ajustar por comparaciones múltiples; la del scorecard logístico, en 6 de 13. No se
+corrigieron, y la auditoría no es una evaluación de cumplimiento. El detalle está en la [model card](reports/model_card.md).
 
 ## Qué distingue a este proyecto
 - **Una capa de cobranza con datos observados.** Los roll rates salen de las transiciones mensuales reales
   de las cuentas, y lo observado se reporta aparte de lo simulado.
-- **El test se usó una sola vez por modelo final**, y el criterio para reemplazar al campeón se escribió
-  antes de evaluar el retador. Nada se cambió después de ver los resultados. Un test automático limita qué
-  archivos pueden cargar esos datos.
+- **Cada modelo final se evaluó una sola vez en test**, y ningún modelo, punto ni banda se cambió por esos
+  resultados. El criterio para reemplazar al campeón se escribió antes de evaluar el retador, cuando el
+  resultado de la logística ya se conocía. Hubo además dos lecturas que no evalúan un modelo nuevo: la
+  confirmación de las bandas y una comparación de train y test sin el default. Volver a ejecutar los
+  notebooks repite esas mismas evaluaciones con los modelos congelados
+  ([metodología](docs/methodology.md), sección 2).
 - **Cada resultado de este README tiene origen.** Se genera desde `reports/metrics/*.json`, donde cada
   archivo guarda el commit, la semilla, el hash de los datos y las versiones de las librerías.
 - **Lo supuesto no se presenta como medido.** Va rotulado SUPUESTO o SIMULACIÓN y con su sensibilidad.
@@ -113,6 +119,8 @@ cumplimiento. El detalle está en la [model card](reports/model_card.md).
 - **Sin validación fuera de tiempo:** los datos no traen fechas de originación. El test mide el desempeño en
   la misma foto, no en el futuro.
 - **EAD y LGD supuestas:** no hay saldo al momento del default ni recuperaciones.
+- **No se sabe cuándo se registró cada columna.** Que la factura y el pago de septiembre y la línea de crédito
+  se conocieran antes de octubre es un SUPUESTO (ADR-009).
 - **Sin inferencia de rechazados:** solo hay cuentas ya otorgadas, así que el modelo no sirve para aprobar
   solicitudes.
 - **El default es a un mes** y la fuente no explica cómo se definió ni cómo se eligieron las cuentas. La tasa
@@ -120,9 +128,11 @@ cumplimiento. El detalle está en la [model card](reports/model_card.md).
 - **Los códigos de pago tienen anomalías** y parte de su significado es un SUPUESTO (ADR-008).
 - **Los resultados de train con PD fuera de fold** pueden ser algo optimistas: los hiperparámetros se
   eligieron con los mismos folds.
+- **Fuera del alcance:** servicio en tiempo real y MLOps más allá de la reproducibilidad.
 
 ## Cómo reproducirlo
-Se necesita Python 3.10 o superior y Git. Los datos están incluidos en el repositorio.
+Se necesita Git y Python 3.12 o superior; las cifras se comprobaron con Python 3.13. Los datos están incluidos
+en el repositorio.
 
 ```bash
 git clone https://github.com/caleb9898/Credit-risk-scorecard-collections.git
@@ -146,17 +156,20 @@ Get-ChildItem notebooks/*.ipynb | ForEach-Object {
 }
 ```
 
-Se comprobó en dos clones limpios con entornos nuevos (Windows, Python 3.13.14). En los dos, los
-12 notebooks corren sin errores
+Para comprobar el resultado, `git diff reports/metrics` compara las métricas nuevas con las publicadas: con las
+versiones exactas, solo debería cambiar el bloque `provenance`.
+
+Se comprobó en dos clones limpios con entornos nuevos (Windows, Python 3.13.14), ejecutando los
+12 notebooks en cada uno
 ([`docs/evidence/reproducibility_check.json`](docs/evidence/reproducibility_check.json)):
 - **Con las versiones exactas** de [`requirements-lock.txt`](requirements-lock.txt), los 16 archivos de
   métricas que los notebooks vuelven a escribir tienen los mismos valores que los publicados.
-- **Con las versiones más recientes** de las librerías (`make install`), 6 de
-  16 archivos son idénticos y el resto tiene diferencias pequeñas: solo 5
-  valores cambian al tercer decimal, ninguno de ellos citado en este README.
+- **Con las versiones más recientes al hacer la prueba** (`make install`), 6 de
+  16 archivos son idénticos, entre ellos todos los de test. En el resto, solo
+  5 valores cambian de forma visible: al tercer decimal o, si son mayores que 1, en más de
+  0.1%. La lista está en el archivo de evidencia.
 
-Las versiones exactas corresponden a Python 3.13; con otra versión de Python, usa `make install` o el mismo
-comando sin `-c requirements-lock.txt`. En otro sistema operativo no se ha comprobado.
+En otro sistema operativo no se han comparado las cifras.
 
 ## App de demostración
 ```bash

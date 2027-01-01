@@ -8,6 +8,11 @@ def pct(value: float) -> str:
     return f"{100 * value:.1f}%"
 
 
+def pct_interval(value: float, low: float, high: float) -> str:
+    """Percentage with its 95% interval, e.g. "46.7% (45.4% a 48.0%)"."""
+    return f"{pct(value)} ({pct(low)} a {pct(high)})"
+
+
 def share(value: float) -> str:
     """0.2 -> "20%", for round shares such as a contact capacity."""
     return f"{100 * value:.0f}%"

@@ -9,13 +9,17 @@ El objetivo es la probabilidad de que una cuenta de tarjeta vigente caiga en def
 puntuada a fines de septiembre con seis meses de historia. La fuente no define "default" ni dice cómo eligió
 las cuentas ([`DATA.md`](DATA.md)).
 
-El archivo tampoco dice cuándo se registró cada columna. Dos puntos se resolvieron con evidencia:
+El archivo tampoco dice cuándo se registró cada columna. Un punto se resolvió con evidencia y otro se
+trató con cautela:
 - **Qué factura cancela cada pago.** Los pagos completos coinciden con el estado de cuenta del mes anterior
   mucho más que con el del mismo mes, así que cada pago se compara con la factura anterior (ADR-009).
 - **El estado de pago de septiembre (`PAY_1`).** Tiene códigos que no encajan con los otros meses y un poder
   predictivo por encima del umbral de alarma. Podría ser solo información reciente o podría contener
   información de octubre; el archivo no permite saberlo. Quedó fuera de los modelos, y un modelo de
   sensibilidad muestra cuánto cambia el resultado al incluirlo (ADR-009, ADR-012).
+
+Que las demás columnas, incluidas la factura y el pago de septiembre y la línea de crédito, se conocieran antes
+de octubre es un **SUPUESTO** (ADR-009).
 
 Los valores crudos casi no se tocan: solo se recodifican las categorías no documentadas de educación y estado
 civil (ADR-008).
@@ -26,9 +30,13 @@ civil (ADR-008).
 - **Validación cruzada:** 5 folds estratificados con 3 repeticiones, solo sobre train. Todo lo que aprende de
   los datos (binning, WOE, selección de variables, ajuste) se repite dentro de cada fold (ADR-012).
 - **Uso del test:** una evaluación por modelo final. El código se niega a evaluar una segunda versión, y un
-  test automático falla si un archivo no autorizado carga el test o lee sus resultados. Hubo además dos
+  test automático falla si un archivo no autorizado carga el test o nombra sus resultados
+  guardados. Al evaluar el retador se recalcularon las predicciones de la logística, para compararlos en las
+  mismas cuentas. Hubo además dos
   lecturas que no evalúan un modelo nuevo: una confirmación de las bandas del scorecard (ADR-014) y una
-  comparación de las variables de train y test, sin el default (ADR-018).
+  comparación de las variables, las PD y los puntajes de train y test, sin el default (ADR-018). Ejecutar de
+  nuevo los notebooks, como en las pruebas de la sección 12, repite estas mismas evaluaciones con los modelos
+  congelados.
 - **PD fuera de fold:** los análisis posteriores (pérdida esperada, cobranza, equidad, punto de corte) usan
   train, con la PD que cada cuenta recibió de un modelo que no la vio al ajustarse.
 
@@ -36,14 +44,17 @@ No hay validación fuera de tiempo: los datos son una sola foto, sin fechas de o
 
 ## 3. Variables
 Son 24 variables candidatas, calculadas con los datos de la propia cuenta: línea de crédito, utilización,
-proporción pagada de cada factura, historial de atrasos y actividad (ADR-011). El sexo y el estado civil se
+proporción pagada de cada factura, estado de pago de agosto y de septiembre, historial de atrasos, actividad,
+edad y educación (ADR-011). El sexo y el estado civil se
 excluyeron desde el inicio (ADR-002). La edad y la educación se evaluaron y también quedaron fuera, porque su
 señal es débil y no justifica usar un atributo demográfico (ADR-011).
 
 Para la logística, cada variable se agrupa en tramos y se reemplaza por su peso de evidencia (WOE). La
-dirección del riesgo se declaró antes de mirar los datos: por ejemplo, más atrasos no pueden bajar el riesgo.
+dirección del riesgo se declaró antes de calcular el WOE y el IV: por ejemplo, más atrasos no pueden bajar
+el riesgo.
 El valor de información (IV) sirve para descartar variables sin señal y para dar la alarma cuando una predice
-demasiado bien.
+demasiado bien. Otras cuatro variables del historial de atrasos también superan ese umbral y se mantuvieron,
+porque el atraso previo predice bien el default por sí mismo (ADR-011).
 
 ## 4. Modelos de PD
 **Campeón: regresión logística sobre WOE.** Se quitan primero las variables cuyo signo contradice al negocio
@@ -62,8 +73,8 @@ resultado de la logística en test ya se conocía; el del retador, no.
 **Reparto.** LightGBM es la PD principal. El scorecard sigue siendo logístico, porque una tabla de puntos
 necesita un modelo aditivo.
 
-**Qué se mide.** Discriminación (AUC, KS), calibración (PD media frente a la observada, pendiente, deciles) y
-captura al marcar a las cuentas de mayor PD, con intervalos bootstrap. La comparación entre modelos es
+**Qué se mide.** Discriminación (AUC y KS, con intervalos bootstrap), calibración (PD media frente a la
+observada, pendiente, deciles) y captura al marcar a las cuentas de mayor PD. La comparación entre modelos es
 pareada: usa las mismas cuentas remuestreadas.
 
 ## 5. Scorecard y explicaciones
@@ -106,7 +117,8 @@ Se muestran las curvas completas, sin recomendar un único punto.
 ## 9. Estabilidad y estrés
 La comparación entre train y test (PSI y CSI) solo controla la partición, que es aleatoria. Como no hay deriva
 en el tiempo que observar, se **simulan** cambios de mezcla y deterioros del default para ver qué indicador
-los detecta (ADR-018). El estrés sube la PD de todas las cuentas en log-odds, lo que conserva el orden, y mide
+los detecta (ADR-018). El estrés multiplica la PD media (multiplicadores: SUPUESTO) subiendo la PD
+de todas las cuentas en log-odds, lo que conserva el orden, y mide
 el efecto en la pérdida esperada. Los umbrales de la política de monitoreo son reglas de práctica, sin cita.
 
 ## 10. Equidad

@@ -1164,16 +1164,23 @@ Decisiones:
 
 Resultados (`docs/evidence/reproducibility_check.json`; Windows, Python 3.13):
 - Con las versiones exactas, los 16 archivos que los notebooks vuelven a escribir tienen los mismos valores.
-- Con las versiones más recientes al hacer la prueba, 6 de 16 son idénticos. En los otros 10 cambian valores
-  ligados al modelo logístico, al binning y a los proxies de la auditoría de equidad; los resultados de test
-  son idénticos en los dos modelos. Solo 5 valores cambian al tercer decimal. El más visible es el PSI de la
-  PD logística en un escenario de deriva (ADR-018), de 0.091 a 0.094, todavía bajo el umbral de revisión de
-  0.10.
-- Causa: cambiando una librería a la vez en el notebook 02, optbinning 1.1.0 (frente a 1.0.0) cambia el IV
-  de una variable en los folds y numpy 2.6.0 (frente a 2.5.4) solo el último dígito de un VIF. En los demás
-  notebooks no se aisló la causa.
+- Con las versiones más recientes al hacer la prueba, 6 de 16 son idénticos, entre ellos los cuatro de test.
+  En los otros 10 cambian valores ligados al modelo logístico, al binning y a los proxies de la auditoría de
+  equidad. Entre los valores de hasta 1 en valor absoluto (tasas, AUC, PSI), la mayor diferencia absoluta es
+  0.0033. Algunas diferencias relativas son grandes solo porque el valor publicado es casi cero.
+- Un cambio cuenta como visible si altera el tercer decimal o, en valores mayores que 1, si supera 0.1%. Hay
+  5. El mayor es el PSI de la PD logística en un escenario de deriva (ADR-018), de 0.091 a 0.094, todavía
+  bajo el umbral de revisión de 0.10.
+- Para buscar la causa se repitió el notebook 02 cambiando una sola librería. Con optbinning 1.1.0 (en lugar
+  de 1.0.0) cambia el IV medio de una variable en los folds; con numpy 2.6.0 (en lugar de 2.5.4), solo el
+  último dígito de un VIF. En los demás notebooks no se aisló la causa.
+- Los clones son del commit 0e01b65 (versiones exactas) y del 836c6ee (más recientes). Entre ambos, y desde
+  entonces, no cambió el código que calcula métricas, solo el que genera y comprueba los documentos.
+
+Volver a ejecutar los notebooks repite las evaluaciones en test con los mismos modelos congelados. Los
+resultados fueron idénticos y no se tomó ninguna decisión a partir de ellos.
 
 Limitaciones: la prueba no compara figuras ni salidas de los notebooks, y se hizo en una sola máquina con
-Windows. El lock corresponde a Python 3.13: con otra versión de Python algunas librerías podrían no
-instalarse. `split.json` y `spark_parity.json` no los escriben los notebooks, así que no entran en la cuenta
-de 16.
+Windows. El lock se comprobó solo con Python 3.13 y no se instala en versiones anteriores a 3.12.
+`split.json` y `spark_parity.json` no los escriben los notebooks, así que no entran en la cuenta de 16. El
+comparador también lee los resultados de test guardados, solo para compararlos.

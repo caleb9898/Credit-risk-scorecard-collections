@@ -14,7 +14,7 @@ from pathlib import Path
 from string import Template
 
 from creditrisk.config import REPO_ROOT
-from creditrisk.governance.formatting import interval, pct, share
+from creditrisk.governance.formatting import interval, pct, pct_interval, share
 from creditrisk.reporting import load_metrics
 
 TEMPLATE = Path(__file__).with_name("readme_template.md")
@@ -27,6 +27,11 @@ ALPHA = 0.05
 
 def _millions(value: float) -> str:
     return f"{value / 1e6:,.0f}"
+
+
+def _rate(row: dict, name: str) -> str:
+    """A saved rate whose interval is stored as ``<name>_low`` and ``<name>_high``."""
+    return pct_interval(row[name], row[f"{name}_low"], row[f"{name}_high"])
 
 
 def _performance() -> dict[str, str]:
@@ -57,8 +62,8 @@ def _bands() -> dict[str, str]:
     ]
     return {
         "n_bands": str(len(bands)),
-        "band_first": pct(bands[0]["default_rate"]),
-        "band_last": pct(bands[-1]["default_rate"]),
+        "band_first": _rate(bands[0], "default_rate"),
+        "band_last": _rate(bands[-1], "default_rate"),
         "unclear_bands": " ni entre las bandas ".join(unclear),
     }
 
@@ -73,20 +78,23 @@ def _collections() -> dict[str, str]:
     points = [100 * gain[k][i] for k in ("difference", "lower", "upper")]
     rates = empirical["transitions"]["main"]["periods"]["apr_aug"]["rates"]
     late = next(r for r in rates if r["state"] == "late_1_2")
-    break_even = [
-        r["break_even_cost"]
-        for r in metrics["SIMULATION"]["grid"]
-        if r["rule"] == "pd_lightgbm" and r["uplift"] > 0
+    grid = [
+        r for r in metrics["SIMULATION"]["grid"] if r["rule"] == "pd_lightgbm" and r["uplift"] > 0
     ]
+    break_even = [r["break_even_cost"] for r in grid]
+    contacted = [r["capacity"] for r in grid]
     effects = [u for u in metrics["ASSUMPTIONS"]["contact_effect_grid"] if u > 0]
     return {
         "capacity": share(CAPACITY),
         "capture_pd": pct(capture["rules"]["pd_lightgbm"]["capture"][i]),
         "capture_bucket": pct(capture["rules"]["bucket_aug"]["capture"][i]),
         "capture_gain": f"{points[0]:.1f} ({points[1]:.1f} a {points[2]:.1f})",
-        "cure_rate": f"{pct(late['to_current'])} ({pct(late['to_current_lower'])} a "
-        f"{pct(late['to_current_upper'])})",
-        "worsen_rate": pct(late["worsen"]),
+        "cure_rate": pct_interval(
+            late["to_current"], late["to_current_lower"], late["to_current_upper"]
+        ),
+        "worsen_rate": pct_interval(late["worsen"], late["worsen_lower"], late["worsen_upper"]),
+        "contact_low": share(min(contacted)),
+        "contact_high": share(max(contacted)),
         "break_even_low": f"{min(break_even):,.0f}",
         "break_even_high": f"{max(break_even):,.0f}",
         "effect_low": share(min(effects)),
@@ -102,9 +110,8 @@ def _policy() -> dict[str, str]:
     saving = {k: 1000 * v for k, v in by_ratio[COST_RATIO].items()}
     last = {k: 1000 * v for k, v in by_ratio[max(by_ratio)].items()}
     return {
-        "recall": f"{pct(point['recall'])} ({pct(point['recall_low'])} a "
-        f"{pct(point['recall_high'])})",
-        "rate_unflagged": pct(point["default_rate_unflagged"]),
+        "recall": _rate(point, "recall"),
+        "rate_unflagged": _rate(point, "default_rate_unflagged"),
         "rate_all": pct(metrics["default_rate"]),
         "cost_ratio": str(COST_RATIO),
         "saving": f"{saving['estimate']:.0f} ({saving['low']:.0f} a {saving['high']:.0f})",
@@ -132,8 +139,13 @@ def _expected_loss() -> dict[str, str]:
 
 def _other() -> dict[str, str]:
     split = load_metrics("split")
-    fairness = load_metrics("fairness")["models"]["lightgbm"]["groups"]
-    groups = [r for rows in fairness.values() for r in rows]
+    groups = {
+        model: [r for rows in result["groups"].values() for r in rows]
+        for model, result in load_metrics("fairness")["models"].items()
+    }
+    clear = {
+        model: sum(r["calibration_p_holm"] < ALPHA for r in rows) for model, rows in groups.items()
+    }
     parity = load_metrics("spark_parity")
     if not parity["parity_passed"]:
         raise ValueError("the README says the Spark parity passed, but the saved run failed")
@@ -146,11 +158,12 @@ def _other() -> dict[str, str]:
         "n_train": f"{split['train']['n_rows']:,}",
         "n_test": f"{split['test']['n_rows']:,}",
         "default_rate": pct(split["train"]["default_rate"]),
-        "n_groups": str(len(groups)),
-        "n_clear": str(sum(r["calibration_p_holm"] < ALPHA for r in groups)),
+        "n_groups": str(len(groups["lightgbm"])),
+        "n_clear": str(clear["lightgbm"]),
+        "n_clear_logistic": str(clear["logistic"]),
         "n_spark_features": str(parity["n_features"]),
         "n_spark_rows": f"{parity['n_rows']:,}",
-        "n_notebooks": str(exact["n_notebooks"]),
+        "n_notebooks": str(exact["n_notebooks_in_clone"]),
         "n_rerun": str(exact["n_rerun"]),
         "n_identical_latest": str(latest["n_rerun_identical"]),
         "n_rerun_latest": str(latest["n_rerun"]),

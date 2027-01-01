@@ -36,7 +36,8 @@ El método completo está en [`docs/methodology.md`](docs/methodology.md), y cad
 alternativas, en [`docs/DECISIONS.md`](docs/DECISIONS.md) (ADR-001 a ADR-023).
 
 ## Resultados
-Entre paréntesis, intervalos del 95%.
+Entre paréntesis, intervalos del 95%, que no incluyen la variación de volver a ajustar el modelo. Las cifras
+sin paréntesis son estimaciones puntuales.
 
 ### Modelos de PD (test)
 | Medida | LightGBM | Logística (scorecard) | Diferencia pareada |
@@ -49,8 +50,8 @@ Entre paréntesis, intervalos del 95%.
 - Su PD media en test es ${gbm_mean_pd}, frente a ${test_default_rate} de default observado, con una
   pendiente de calibración de ${gbm_slope} (ideal: 1).
 - El estado de pago de septiembre quedó fuera de los modelos porque puede contener información del
-  resultado (ADR-009). Tiene un precio visible: en la logística, incluirlo subiría el AUC de test en
-  ${status_gap}.
+  resultado (ADR-009). En la logística, incluirlo sube el AUC de test en ${status_gap}. Si ese
+  dato fuera legítimo, esa diferencia sería el costo de excluirlo; si no lo es, no es un costo (ADR-012).
 
 ### Scorecard
 La logística se convirtió en una tabla de puntos con ${n_bands} bandas. En test, la tasa de default baja de
@@ -72,8 +73,9 @@ ${ratio_grid}): con ${ratio_last} veces, el ahorro es ${saving_last} y no se dis
 
 ### Cobranza
 **Lo observado (train, con PD fuera de fold):**
-- De abril a agosto, el ${cure_rate} de las cuentas con un atraso de 1 o 2 meses pasa a un estado sin
-  atraso al mes siguiente, y el ${worsen_rate} empeora.
+- De abril a agosto, el ${cure_rate} de las cuentas-mes en el tramo de atraso 1–2 pasa a un estado
+  sin atraso al mes siguiente, y el ${worsen_rate} empeora. Agrupar los códigos de pago en tramos
+  es un SUPUESTO (ADR-017).
 - Con capacidad para contactar al ${capacity} de las cuentas, priorizar por PD alcanza al ${capture_pd} de
   los defaults, y priorizar por el tramo de mora de agosto, al ${capture_bucket}: una diferencia de
   ${capture_gain} puntos porcentuales. La PD usa además la factura y el pago de septiembre, así que las dos
@@ -83,8 +85,9 @@ ${ratio_grid}): con ${ratio_last} veces, el ahorro es ${saving_last} y no se dis
 
 **SIMULACIÓN:** el efecto de un contacto no se puede medir con estos datos. Si evitara entre el
 ${effect_low} y el ${effect_high} de los defaults contactados (SUPUESTO), el costo de equilibrio por
-contacto, en promedio de la campaña, iría de NT$$ ${break_even_low} a NT$$ ${break_even_high} según el
-efecto y la capacidad. Usa el CCF y la LGD supuestos de la sección siguiente.
+contacto, en promedio de la campaña, iría de NT$$ ${break_even_low} a NT$$ ${break_even_high}, según el
+efecto y la capacidad (entre ${contact_low} y ${contact_high} de las cuentas, priorizadas por PD). Usa el CCF y la LGD
+supuestos de la sección siguiente.
 
 ### Pérdida esperada
 Con un CCF de ${ccf} y una LGD de ${lgd} (**SUPUESTOS**, no estimaciones), la pérdida esperada de las
@@ -95,15 +98,18 @@ ${el_times} veces solo por los supuestos. Ese rango, y no la cifra central, es e
 ### Equidad
 El sexo, la edad, la educación y el estado civil no son variables de los modelos. Aun así, la PD de LightGBM
 tiene diferencias claras de calibración en ${n_clear} de los ${n_groups} grupos analizados, después de
-ajustar por comparaciones múltiples. No se corrigieron, y la auditoría no es una evaluación de
-cumplimiento. El detalle está en la [model card](reports/model_card.md).
+ajustar por comparaciones múltiples; la del scorecard logístico, en ${n_clear_logistic} de ${n_groups}. No se
+corrigieron, y la auditoría no es una evaluación de cumplimiento. El detalle está en la [model card](reports/model_card.md).
 
 ## Qué distingue a este proyecto
 - **Una capa de cobranza con datos observados.** Los roll rates salen de las transiciones mensuales reales
   de las cuentas, y lo observado se reporta aparte de lo simulado.
-- **El test se usó una sola vez por modelo final**, y el criterio para reemplazar al campeón se escribió
-  antes de evaluar el retador. Nada se cambió después de ver los resultados. Un test automático limita qué
-  archivos pueden cargar esos datos.
+- **Cada modelo final se evaluó una sola vez en test**, y ningún modelo, punto ni banda se cambió por esos
+  resultados. El criterio para reemplazar al campeón se escribió antes de evaluar el retador, cuando el
+  resultado de la logística ya se conocía. Hubo además dos lecturas que no evalúan un modelo nuevo: la
+  confirmación de las bandas y una comparación de train y test sin el default. Volver a ejecutar los
+  notebooks repite esas mismas evaluaciones con los modelos congelados
+  ([metodología](docs/methodology.md), sección 2).
 - **Cada resultado de este README tiene origen.** Se genera desde `reports/metrics/*.json`, donde cada
   archivo guarda el commit, la semilla, el hash de los datos y las versiones de las librerías.
 - **Lo supuesto no se presenta como medido.** Va rotulado SUPUESTO o SIMULACIÓN y con su sensibilidad.
@@ -113,6 +119,8 @@ cumplimiento. El detalle está en la [model card](reports/model_card.md).
 - **Sin validación fuera de tiempo:** los datos no traen fechas de originación. El test mide el desempeño en
   la misma foto, no en el futuro.
 - **EAD y LGD supuestas:** no hay saldo al momento del default ni recuperaciones.
+- **No se sabe cuándo se registró cada columna.** Que la factura y el pago de septiembre y la línea de crédito
+  se conocieran antes de octubre es un SUPUESTO (ADR-009).
 - **Sin inferencia de rechazados:** solo hay cuentas ya otorgadas, así que el modelo no sirve para aprobar
   solicitudes.
 - **El default es a un mes** y la fuente no explica cómo se definió ni cómo se eligieron las cuentas. La tasa
@@ -120,9 +128,11 @@ cumplimiento. El detalle está en la [model card](reports/model_card.md).
 - **Los códigos de pago tienen anomalías** y parte de su significado es un SUPUESTO (ADR-008).
 - **Los resultados de train con PD fuera de fold** pueden ser algo optimistas: los hiperparámetros se
   eligieron con los mismos folds.
+- **Fuera del alcance:** servicio en tiempo real y MLOps más allá de la reproducibilidad.
 
 ## Cómo reproducirlo
-Se necesita Python 3.10 o superior y Git. Los datos están incluidos en el repositorio.
+Se necesita Git y Python 3.12 o superior; las cifras se comprobaron con Python 3.13. Los datos están incluidos
+en el repositorio.
 
 ```bash
 git clone https://github.com/caleb9898/Credit-risk-scorecard-collections.git
@@ -146,17 +156,20 @@ Get-ChildItem notebooks/*.ipynb | ForEach-Object {
 }
 ```
 
-Se comprobó en dos clones limpios con entornos nuevos (Windows, Python ${clone_python}). En los dos, los
-${n_notebooks} notebooks corren sin errores
+Para comprobar el resultado, `git diff reports/metrics` compara las métricas nuevas con las publicadas: con las
+versiones exactas, solo debería cambiar el bloque `provenance`.
+
+Se comprobó en dos clones limpios con entornos nuevos (Windows, Python ${clone_python}), ejecutando los
+${n_notebooks} notebooks en cada uno
 ([`docs/evidence/reproducibility_check.json`](docs/evidence/reproducibility_check.json)):
 - **Con las versiones exactas** de [`requirements-lock.txt`](requirements-lock.txt), los ${n_rerun} archivos de
   métricas que los notebooks vuelven a escribir tienen los mismos valores que los publicados.
-- **Con las versiones más recientes** de las librerías (`make install`), ${n_identical_latest} de
-  ${n_rerun_latest} archivos son idénticos y el resto tiene diferencias pequeñas: solo ${n_visible_latest}
-  valores cambian al tercer decimal, ninguno de ellos citado en este README.
+- **Con las versiones más recientes al hacer la prueba** (`make install`), ${n_identical_latest} de
+  ${n_rerun_latest} archivos son idénticos, entre ellos todos los de test. En el resto, solo
+  ${n_visible_latest} valores cambian de forma visible: al tercer decimal o, si son mayores que 1, en más de
+  0.1%. La lista está en el archivo de evidencia.
 
-Las versiones exactas corresponden a Python 3.13; con otra versión de Python, usa `make install` o el mismo
-comando sin `-c requirements-lock.txt`. En otro sistema operativo no se ha comprobado.
+En otro sistema operativo no se han comparado las cifras.
 
 ## App de demostración
 ```bash
