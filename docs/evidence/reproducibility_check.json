@@ -1,0 +1,286 @@
+{
+  "exact": {
+    "clone_git_sha": "0e01b654392f38681e094c93953c80c34fd7df23",
+    "files": {
+      "business_impact": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "collections": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "data_quality": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "expected_loss": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "fairness": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "interpretability": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "pd_gbm_cv": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "pd_gbm_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "pd_logistic_cv": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "pd_logistic_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "scorecard": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "scorecard_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "spark_parity": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "split": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "stability": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "stability_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "stress": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "woe_iv": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      }
+    },
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.5.4",
+      "optbinning": "1.0.0",
+      "pandas": "3.1.1",
+      "python": "3.13.14",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "n_files": 18,
+    "n_notebooks": 12,
+    "n_rerun": 16,
+    "n_rerun_identical": 16,
+    "n_visible_changes": 0,
+    "not_rerun_by_the_notebooks": [
+      "spark_parity",
+      "split"
+    ]
+  },
+  "latest": {
+    "clone_git_sha": "836c6eed8ca05ba85935ab2294c7c162e801256c",
+    "files": {
+      "business_impact": {
+        "identical": false,
+        "max_rel_diff": 0.006006456941211256,
+        "n_differences": 125,
+        "rerun": true,
+        "visible_changes": [
+          {
+            "path": "models.logistic.ratio_curve[6].min_cost_flag_rate",
+            "rel_diff": 0.00028135330941827104,
+            "rerun": 0.5925416666666666,
+            "saved": 0.592375
+          }
+        ]
+      },
+      "collections": {
+        "identical": false,
+        "max_rel_diff": 1.637615068124207e-05,
+        "n_differences": 16,
+        "rerun": true,
+        "visible_changes": []
+      },
+      "data_quality": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "expected_loss": {
+        "identical": false,
+        "max_rel_diff": 1.7550827635579482e-06,
+        "n_differences": 22,
+        "rerun": true,
+        "visible_changes": []
+      },
+      "fairness": {
+        "identical": false,
+        "max_rel_diff": 1.2384858889414312,
+        "n_differences": 341,
+        "rerun": true,
+        "visible_changes": [
+          {
+            "path": "proxy_auc.AGE_BAND.30-39.auc",
+            "rel_diff": 0.00030251326533976044,
+            "rerun": 0.6103316493256526,
+            "saved": 0.6105163386167909
+          },
+          {
+            "path": "proxy_auc.AGE_BAND.40-49.fold_min",
+            "rel_diff": 0.0011500456413710495,
+            "rerun": 0.5273398282558962,
+            "saved": 0.5279469913922218
+          },
+          {
+            "path": "proxy_auc.EDUCATION.high_school.fold_max",
+            "rel_diff": 0.00022389249080384915,
+            "rerun": 0.6194383379799342,
+            "saved": 0.6195770566303881
+          }
+        ]
+      },
+      "interpretability": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "pd_gbm_cv": {
+        "identical": false,
+        "max_rel_diff": 6.859208364853588e-05,
+        "n_differences": 4,
+        "rerun": true,
+        "visible_changes": []
+      },
+      "pd_gbm_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "pd_logistic_cv": {
+        "identical": false,
+        "max_rel_diff": 0.0003035103289440808,
+        "n_differences": 25,
+        "rerun": true,
+        "visible_changes": []
+      },
+      "pd_logistic_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "scorecard": {
+        "identical": false,
+        "max_rel_diff": 2.574118193275245e-05,
+        "n_differences": 16,
+        "rerun": true,
+        "visible_changes": []
+      },
+      "scorecard_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "spark_parity": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "split": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": false
+      },
+      "stability": {
+        "identical": false,
+        "max_rel_diff": 0.036287326383096966,
+        "n_differences": 76,
+        "rerun": true,
+        "visible_changes": [
+          {
+            "path": "scenarios[2].logistic.psi_pd",
+            "rel_diff": 0.036287326383096966,
+            "rerun": 0.09399494808225459,
+            "saved": 0.09070355845257759
+          }
+        ]
+      },
+      "stability_test": {
+        "identical": true,
+        "n_differences": 0,
+        "rerun": true
+      },
+      "stress": {
+        "identical": false,
+        "max_rel_diff": 1.0314364205429851,
+        "n_differences": 23,
+        "rerun": true,
+        "visible_changes": []
+      },
+      "woe_iv": {
+        "identical": false,
+        "max_rel_diff": 2.173794277742926e-06,
+        "n_differences": 2,
+        "rerun": true,
+        "visible_changes": []
+      }
+    },
+    "library_versions": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.6.0",
+      "optbinning": "1.1.0",
+      "pandas": "3.1.2",
+      "python": "3.13.14",
+      "scikit-learn": "1.10.0",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0"
+    },
+    "n_files": 18,
+    "n_notebooks": 12,
+    "n_rerun": 16,
+    "n_rerun_identical": 6,
+    "n_visible_changes": 5,
+    "not_rerun_by_the_notebooks": [
+      "spark_parity",
+      "split"
+    ]
+  },
+  "note": "Provenance, figures and notebook outputs are not compared."
+}
