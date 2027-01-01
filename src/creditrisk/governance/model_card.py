@@ -13,6 +13,7 @@ from pathlib import Path
 from string import Template
 
 from creditrisk.config import REPO_ROOT, load_config
+from creditrisk.governance.formatting import interval, pct, share
 from creditrisk.reporting import load_metrics
 
 TEMPLATE = Path(__file__).with_name("model_card_template.md")
@@ -26,6 +27,8 @@ SOURCES = (
     "stability_test",
     "expected_loss",
     "fairness",
+    "business_impact",
+    "spark_parity",
 )
 GROUP = {
     "male": "hombres",
@@ -53,18 +56,6 @@ def _load(name: str, metrics_dir: Path | None) -> dict:
     return load_metrics(name, metrics_dir)
 
 
-def _pct(value: float) -> str:
-    return f"{100 * value:.1f}%"
-
-
-def _share(value: float) -> str:
-    return f"{100 * value:.0f}%"
-
-
-def _interval(m: dict) -> str:
-    return f"{m['estimate']:.3f} ({m['low']:.3f} a {m['high']:.3f})"
-
-
 def _group(name: str) -> str:
     return GROUP.get(name, f"{name} años")
 
@@ -75,7 +66,7 @@ def _listed(rows: list[dict]) -> str:
 
 def _fairness_lines(fairness: dict) -> str:
     """One line per attribute: AUC and recall ranges, and its calibration differences."""
-    share = _share(fairness["settings"]["main_flag_share"])
+    flag_share = share(fairness["settings"]["main_flag_share"])
     lines = []
     for attribute, rows in fairness["models"]["lightgbm"]["groups"].items():
         low = min(rows, key=lambda r: r["auc"])
@@ -101,7 +92,7 @@ def _fairness_lines(fairness: dict) -> str:
         lines.append(
             f"- **{ATTRIBUTE[attribute].capitalize()}:** AUC de {low['auc']:.3f} "
             f"({_group(low['group'])}) a {high['auc']:.3f} ({_group(high['group'])}); "
-            f"recall al marcar el {share} de {_pct(min(recalls))} a {_pct(max(recalls))}"
+            f"recall al marcar el {flag_share} de {pct(min(recalls))} a {pct(max(recalls))}"
             f"{calibration}.{caveat}"
         )
     return "\n".join(lines)
@@ -128,9 +119,15 @@ def card_values(metrics_dir: Path | None = None) -> dict[str, str]:
     stability = _load("stability_test", metrics_dir)
     loss = _load("expected_loss", metrics_dir)
     fairness = _load("fairness", metrics_dir)
+    impact = _load("business_impact", metrics_dir)
+    parity = _load("spark_parity", metrics_dir)
+    if not parity["parity_passed"]:
+        raise ValueError("the card says the Spark parity passed, but the saved run failed")
     logistic = logistic_test["models"]["champion"]["all_rows"]
     challenger = gbm["challenger"]["all_rows"]
     flag_20 = next(p for p in challenger["operating_points"] if p["point"] == "flag 20%")
+    policy = next(p for p in impact["models"]["lightgbm"]["by_capacity"] if p["flag_share"] == 0.2)
+    implied = policy["implied_ratio"]
     bands = card["all_rows"]["bands"]
     unclear = [
         f"{i + 1} y {i + 2}"
@@ -151,22 +148,22 @@ def card_values(metrics_dir: Path | None = None) -> dict[str, str]:
         "n_rows": f"{split['train']['n_rows'] + split['test']['n_rows']:,}",
         "n_train": f"{split['train']['n_rows']:,}",
         "n_test": f"{split['test']['n_rows']:,}",
-        "default_rate": _pct(split["train"]["default_rate"]),
+        "default_rate": pct(split["train"]["default_rate"]),
         "n_gbm_inputs": str(len(fairness["proxy_features"])),
         "n_logistic_inputs": str(len(logistic_test["frozen_models"]["champion"]["final_features"])),
-        "gbm_auc": _interval(challenger["auc"]),
-        "gbm_ks": _interval(challenger["ks"]),
+        "gbm_auc": interval(challenger["auc"]),
+        "gbm_ks": interval(challenger["ks"]),
         "gbm_slope": f"{challenger['calibration']['calibration_slope']:.2f}",
-        "gbm_mean_pd": _pct(challenger["mean_pd"]),
-        "test_default_rate": _pct(challenger["default_rate"]),
-        "gbm_flag_share": _share(flag_20["flag_rate"]),
-        "gbm_recall_20": _pct(flag_20["recall"]),
-        "gbm_precision_20": _pct(flag_20["precision"]),
-        "logistic_auc": _interval(logistic["auc"]),
-        "auc_difference": _interval(gbm["difference_challenger_minus_champion"]["all_rows"]["auc"]),
+        "gbm_mean_pd": pct(challenger["mean_pd"]),
+        "test_default_rate": pct(challenger["default_rate"]),
+        "gbm_flag_share": share(flag_20["flag_rate"]),
+        "gbm_recall_20": pct(flag_20["recall"]),
+        "gbm_precision_20": pct(flag_20["precision"]),
+        "logistic_auc": interval(logistic["auc"]),
+        "auc_difference": interval(gbm["difference_challenger_minus_champion"]["all_rows"]["auc"]),
         "n_bands": str(len(bands)),
-        "band_1_rate": _pct(bands[0]["default_rate"]),
-        "band_last_rate": _pct(bands[-1]["default_rate"]),
+        "band_1_rate": pct(bands[0]["default_rate"]),
+        "band_last_rate": pct(bands[-1]["default_rate"]),
         "band_caveat": (
             "las diferencias entre las bandas "
             + " y entre las bandas ".join(unclear)
@@ -175,21 +172,29 @@ def card_values(metrics_dir: Path | None = None) -> dict[str, str]:
             else "todas las diferencias entre bandas vecinas son significativas (ADR-014)."
         ),
         "psi_test": f"{max(stability['psi'].values()):.3f}",
-        "ccf": _pct(loss["ASSUMPTIONS"]["ccf_reference"]),
-        "lgd": _pct(loss["ASSUMPTIONS"]["lgd_reference"]),
-        "flag_share": _share(fairness["settings"]["main_flag_share"]),
+        "ccf": pct(loss["ASSUMPTIONS"]["ccf_reference"]),
+        "lgd": pct(loss["ASSUMPTIONS"]["lgd_reference"]),
+        "flag_share": share(fairness["settings"]["main_flag_share"]),
         "n_groups": str(sum(len(rows) for rows in groups)),
         "fairness_lines": _fairness_lines(fairness),
         "logistic_auc_gaps": _logistic_auc_gaps(fairness),
-        "flag_low": _pct(safest["flag_rate"]),
+        "flag_low": pct(safest["flag_rate"]),
         "flag_low_group": _group(safest["group"]),
-        "flag_low_rate": _pct(safest["default_rate"]),
-        "flag_high": _pct(riskiest["flag_rate"]),
+        "flag_low_rate": pct(safest["default_rate"]),
+        "flag_high": pct(riskiest["flag_rate"]),
         "flag_high_group": _group(riskiest["group"]),
-        "flag_high_rate": _pct(riskiest["default_rate"]),
+        "flag_high_rate": pct(riskiest["default_rate"]),
         "proxy_sex": f"{proxy['SEX']['female']['auc']:.3f}",
         "proxy_max": f"{top[2]:.3f}",
         "proxy_max_group": f"{ATTRIBUTE[top[0]]}: {_group(top[1])}",
+        "policy_share": share(policy["flag_share"]),
+        "policy_recall": f"{pct(policy['recall'])} ({pct(policy['recall_low'])} a "
+        f"{pct(policy['recall_high'])})",
+        "policy_rate_unflagged": pct(policy["default_rate_unflagged"]),
+        "policy_implied_ratio": f"{implied['estimate']:.1f} ({implied['low']:.1f} a "
+        f"{implied['high']:.1f})",
+        "n_spark_features": str(parity["n_features"]),
+        "n_spark_rows": f"{parity['n_rows']:,}",
         "psi_watch": str(monitoring["psi_watch"]),
         "psi_action": str(monitoring["psi_action"]),
         "auc_drop": str(monitoring["auc_drop"]),
